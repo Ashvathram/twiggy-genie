@@ -57,3 +57,42 @@ create table if not exists dishes (
   rating        numeric(2, 1) not null
 );
 create index if not exists dishes_restaurant_id on dishes (restaurant_id);
+
+-- What each user has in their cart. A dish appears once, with a quantity.
+create table if not exists cart_items (
+  user_id  uuid not null references users (id) on delete cascade,
+  dish_id  text not null references dishes (id),
+  quantity integer not null check (quantity between 1 and 50),
+  added_at timestamptz not null default now(),
+  primary key (user_id, dish_id)
+);
+
+-- One row per order preview. Its id is the confirmation id: no order can be
+-- placed without one that is unused, unexpired and owned by the same user.
+create table if not exists previews (
+  id         text primary key,
+  user_id    uuid not null references users (id) on delete cascade,
+  -- The dishes, quantities and prices the user was shown.
+  lines      jsonb not null,
+  total      integer not null,
+  -- True once the user has already said yes to this amount one time.
+  is_second  boolean not null default false,
+  expires_at timestamptz not null,
+  used_at    timestamptz
+);
+create index if not exists previews_user_id on previews (user_id);
+
+create table if not exists orders (
+  id              text primary key,
+  user_id         uuid not null references users (id) on delete cascade,
+  restaurant_id   text not null references restaurants (id),
+  -- Copied from the user when the order is placed, so that changing the
+  -- profile later doesn't rewrite old orders.
+  address         text not null,
+  lines           jsonb not null,
+  total           integer not null,
+  eta_minutes     integer not null,
+  placed_at       timestamptz not null default now(),
+  cancelled_at    timestamptz
+);
+create index if not exists orders_user_id on orders (user_id, placed_at desc);
