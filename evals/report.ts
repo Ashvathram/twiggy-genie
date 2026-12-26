@@ -46,7 +46,7 @@ Run against ${url}. Every number comes from \`npm run evals\`, and the full conv
 | Time per reply | ${percentile(replies, 0.5).toFixed(1)} s typical, ${percentile(replies, 0.95).toFixed(1)} s at the slow end (95th percentile) |
 | Cost per request | $${average(results.map(cost)).toFixed(4)} at paid prices, free on the free tier |
 | Model requests | ${models.join(", ")} |
-| Started again because Gemini was busy | ${sum(results.map((result) => result.restarts))} times |
+| Requests started again because Gemini was busy | ${sum(results.map((result) => result.restarts))} |
 
 | # | Request | Result | Tool calls |
 | --- | --- | --- | --- |
