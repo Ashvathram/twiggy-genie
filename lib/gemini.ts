@@ -15,15 +15,17 @@ export type Model = (request: {
   onText: (text: string) => void;
 }) => Promise<{ steps: Step[]; usage: Usage }>;
 
-// Best first. If one is busy or out of free quota, we ask the next, and leave
-// the busy one alone for a minute.
+// We ask the first. If it is busy or out of free quota we ask the next, and
+// leave the busy one alone for a while. The Lite models go first because they
+// answer in about two seconds and their free quota is larger: 15 requests a
+// minute, against 20 a day for gemini-3.8-flash when we measured it.
 const MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.6-flash",
   "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
 ];
 const SECONDS_TO_REPLY = 15;
-const SECONDS_TO_REST = 60;
+const SECONDS_TO_REST = 30;
 const restingUntil = new Map<string, number>();
 
 const FUNCTIONS = TOOLS.map((tool) => ({
