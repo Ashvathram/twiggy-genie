@@ -41,6 +41,9 @@ Then open http://localhost:3000.
 | `components/chat/` | The chat, the notes on each tool Genie used, and the order slip |
 | `lib/usual.ts` | Works out "my usual" from past orders |
 | `lib/meals.ts` | Dish ideas for the time of day in India |
+| `lib/voice.ts` | Hears recordings and speaks replies |
+| `lib/transcript.ts` | Reads the saved chat: its lines, and whether Genie is waiting for a yes |
+| `public/dishes/` | A drawing for each of the 46 dishes |
 | `lib/tools.ts` | The tools an AI assistant can use, with their input and output schemas |
 | `lib/mcp.ts`, `app/mcp/` | The MCP server |
 | `lib/search.ts` | Restaurant search and menus |
