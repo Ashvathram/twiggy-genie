@@ -106,7 +106,10 @@ export async function answerMessage(
       return send({ type: "done", calls });
     }
 
-    const instructions = instructionsFor(user, await dishIdeas(user));
+    const instructions = instructionsFor(
+      user,
+      (await dishIdeas(user)).slice(0, 3),
+    );
     for (let round = 1; ; round++) {
       if (round > MAX_ROUNDS) throw new Error("Genie used too many rounds.");
 

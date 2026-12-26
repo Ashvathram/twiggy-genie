@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { DietMark } from "@/components/diet-mark";
+import { DishPicture } from "@/components/dish-picture";
 import type { Cart } from "@/lib/cart";
 import type { Order } from "@/lib/orders";
 import type { SlipState } from "@/lib/slip";
@@ -9,31 +10,19 @@ import type { SlipState } from "@/lib/slip";
 const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
 // The paper slip. It fills in as Genie takes the order, gets stamped when the
-// order is placed, and then follows the delivery.
+// order is placed, and then follows the delivery. The children are the button
+// under an order that isn't placed yet.
 export function OrderSlip({
   slip,
-  isWaitingForYes,
-  onYes,
-  onCheckOut,
-  onOrder,
+  onOrder = () => {},
+  children,
 }: {
   slip: SlipState;
-  isWaitingForYes: boolean;
-  onYes: () => void;
-  onCheckOut: () => void;
-  onOrder: (order: Order) => void;
+  onOrder?: (order: Order) => void;
+  children?: React.ReactNode;
 }) {
   if (slip.order) return <PlacedOrder order={slip.order} onOrder={onOrder} />;
-  if (slip.cart) {
-    return (
-      <CartSlip
-        cart={slip.cart}
-        isWaitingForYes={isWaitingForYes}
-        onYes={onYes}
-        onCheckOut={onCheckOut}
-      />
-    );
-  }
+  if (slip.cart) return <CartSlip cart={slip.cart}>{children}</CartSlip>;
   return (
     <Paper title="Order slip" className="hidden lg:block">
       <p className="py-4 text-muted">Nothing written down yet.</p>
@@ -46,35 +35,24 @@ export function OrderSlip({
 
 function CartSlip({
   cart,
-  isWaitingForYes,
-  onYes,
-  onCheckOut,
+  children,
 }: {
   cart: Cart;
-  isWaitingForYes: boolean;
-  onYes: () => void;
-  onCheckOut: () => void;
+  children: React.ReactNode;
 }) {
   return (
     <Paper title={cart.restaurant?.name ?? "Order slip"}>
       <Items items={cart.items} />
       <Row label="Total" value={rupees(cart.total)} isTotal />
       {cart.total > cart.budget && (
-        <p className="pb-3 text-sm font-medium text-stamp">
+        <p className="pb-3 text-sm font-medium text-chilli">
           {rupees(cart.total - cart.budget)} over your usual{" "}
           {rupees(cart.budget)}
         </p>
       )}
       <Row label="Arrives in about" value={`${cart.eta_minutes} min`} />
       <Address text={cart.deliver_to} />
-      <button
-        onClick={isWaitingForYes ? onYes : onCheckOut}
-        className="mt-1 w-full cursor-pointer bg-leaf py-3 font-semibold text-white hover:bg-ink"
-      >
-        {isWaitingForYes
-          ? `Yes, place it for ${rupees(cart.total)}`
-          : "Check the order"}
-      </button>
+      {children}
     </Paper>
   );
 }
@@ -160,20 +138,23 @@ function Paper({
   children: React.ReactNode;
 }) {
   return (
-    <section className={`torn-edge relative bg-slip px-6 pt-5 ${className}`}>
-      <h2 className="border-b-2 border-ink pb-2 font-display text-lg font-bold">
-        {title}
-      </h2>
-      {children}
-      {stamp && (
-        <p
-          key={stamp}
-          className="stamped absolute top-3 right-4 border-2 border-stamp bg-slip px-2.5 py-0.5 font-display text-lg font-bold text-stamp"
-        >
-          {stamp}
-        </p>
-      )}
-    </section>
+    // The shadow goes on the outside, because the torn edge would cut it off.
+    <div className={`drop-shadow-lg ${className}`}>
+      <section className="torn-edge relative rounded-t-2xl bg-slip px-6 pt-5">
+        <h2 className="border-b-2 border-ink pb-2 font-display text-lg font-bold">
+          {title}
+        </h2>
+        {children}
+        {stamp && (
+          <p
+            key={stamp}
+            className="stamped absolute top-3 right-4 border-2 border-chilli bg-slip px-2.5 py-0.5 font-display text-lg font-bold text-chilli"
+          >
+            {stamp}
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -183,9 +164,10 @@ function Items({ items }: { items: Cart["items"] }) {
       {items.map((item) => (
         <li
           key={item.dish_id}
-          className="written flex items-start gap-2 border-b border-rule py-2.5"
+          className="written flex items-center gap-2.5 border-b border-rule py-2"
         >
-          <span className="pt-1">
+          <DishPicture name={item.name} className="size-11 shrink-0" />
+          <span>
             <DietMark
               diet={item.veg_type === "egg" ? "eggetarian" : item.veg_type}
             />
@@ -193,7 +175,9 @@ function Items({ items }: { items: Cart["items"] }) {
           <span className="flex-1">
             {item.quantity} × {item.name}
           </span>
-          <span className="tabular-nums">{rupees(item.line_total)}</span>
+          <span className="font-medium tabular-nums">
+            {rupees(item.line_total)}
+          </span>
         </li>
       ))}
     </ul>

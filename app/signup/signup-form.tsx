@@ -19,7 +19,7 @@ export function SignupForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label="Name" name="name" errors={errors.name}>
-            <input id="name" name="name" autoComplete="name" className="ruled" />
+            <input id="name" name="name" autoComplete="name" className="box" />
           </Field>
         </div>
         <Field label="Email" name="email" errors={errors.email}>
@@ -28,7 +28,7 @@ export function SignupForm() {
             name="email"
             type="email"
             autoComplete="email"
-            className="ruled"
+            className="box"
           />
         </Field>
         <Field
@@ -41,7 +41,7 @@ export function SignupForm() {
             name="password"
             type="password"
             autoComplete="new-password"
-            className="ruled"
+            className="box"
           />
         </Field>
       </div>

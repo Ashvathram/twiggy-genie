@@ -22,6 +22,9 @@ const MEALS: Meal[] = [
       "Aloo Paratha",
       "Medu Vada",
       "Sprouts Chaat",
+      "Rava Upma",
+      "Mysore Masala Dosa",
+      "Quinoa Salad",
     ],
   },
   {
@@ -35,6 +38,9 @@ const MEALS: Meal[] = [
       "Lemon Rice",
       "Jeera Rice",
       "Millet Khichdi",
+      "Chole Bhature",
+      "Paneer Tikka Salad",
+      "Veg Dum Biryani",
     ],
   },
   {
@@ -48,6 +54,9 @@ const MEALS: Meal[] = [
       "Medu Vada",
       "Sprouts Chaat",
       "Masala Dosa",
+      "Pav Bhaji",
+      "Dabeli",
+      "Bhel Puri",
     ],
   },
   {
@@ -61,6 +70,9 @@ const MEALS: Meal[] = [
       "Chole Bhature",
       "Jeera Rice",
       "Millet Khichdi",
+      "Dal Makhani",
+      "Veg Dum Biryani",
+      "Chilli Paneer",
     ],
   },
   {
@@ -74,6 +86,10 @@ const MEALS: Meal[] = [
       "Veg Hakka Noodles",
       "Idli Sambar",
       "Sprouts Chaat",
+      "Schezwan Fried Rice",
+      "Vada Pav",
+      "Gulab Jamun",
+      "Chocolate Brownie",
     ],
   },
 ];
@@ -110,5 +126,5 @@ export async function dishIdeas(user: User, now = new Date()) {
   const allowed = rows
     .filter((dish) => findProblem(dish, user) === null)
     .map((dish) => dish.name);
-  return meal.dishes.filter((name) => allowed.includes(name)).slice(0, 3);
+  return meal.dishes.filter((name) => allowed.includes(name));
 }

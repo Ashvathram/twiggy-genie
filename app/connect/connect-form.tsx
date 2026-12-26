@@ -71,12 +71,12 @@ function Copyable({ label, text }: { label: string; text: string }) {
         <span className="text-sm font-medium text-muted">{label}</span>
         <button
           onClick={copy}
-          className="cursor-pointer text-sm font-semibold text-leaf hover:underline"
+          className="cursor-pointer text-sm font-semibold text-chilli hover:underline"
         >
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="mt-1 border-b border-rule pb-2 font-mono text-sm break-all whitespace-pre-wrap">
+      <pre className="mt-1 rounded-xl bg-page px-4 py-3 font-mono text-sm break-all whitespace-pre-wrap">
         {text}
       </pre>
     </div>

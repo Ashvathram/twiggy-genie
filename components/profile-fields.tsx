@@ -13,6 +13,10 @@ const DIET_NAMES: Record<Diet, string> = {
   nonveg: "Non-veg",
 };
 
+// Turns mango when it is picked.
+const CHOICE =
+  "flex cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-rule px-4 py-2 font-medium has-checked:border-mango has-checked:bg-mango/25";
+
 // The boxes shared by the sign up form and the profile page.
 export function ProfileFields({
   profile,
@@ -27,9 +31,9 @@ export function ProfileFields({
     <>
       <fieldset>
         <legend className="font-display text-lg font-bold">What you eat</legend>
-        <div className="mt-3 flex flex-wrap gap-x-7 gap-y-3">
+        <div className="mt-3 flex flex-wrap gap-2.5">
           {DIETS.map((diet) => (
-            <label key={diet} className="flex cursor-pointer items-center gap-2">
+            <label key={diet} className={CHOICE}>
               <input
                 type="radio"
                 name="diet"
@@ -50,18 +54,15 @@ export function ProfileFields({
         <p className="text-sm text-muted">
           Tick any you have. Genie won&apos;t add a dish that lists them.
         </p>
-        <div className="mt-3 flex flex-wrap gap-x-7 gap-y-3">
+        <div className="mt-3 flex flex-wrap gap-2.5">
           {ALLERGENS.map((allergen) => (
-            <label
-              key={allergen}
-              className="flex cursor-pointer items-center gap-2"
-            >
+            <label key={allergen} className={CHOICE}>
               <input
                 type="checkbox"
                 name="allergens"
                 value={allergen}
                 defaultChecked={profile?.allergens.includes(allergen)}
-                className="size-4 accent-stamp"
+                className="size-4 accent-chilli"
               />
               <span className="first-letter:uppercase">
                 {allergen.replace("_", " ")}
@@ -81,7 +82,7 @@ export function ProfileFields({
             name="city"
             value={city}
             onChange={(event) => setCity(event.target.value)}
-            className="ruled"
+            className="box"
           >
             <option value="" disabled>
               Choose a city
@@ -98,7 +99,7 @@ export function ProfileFields({
             id="area"
             name="area"
             defaultValue={city === profile?.city ? profile.area : CITY_CENTRE}
-            className="ruled"
+            className="box"
           >
             {Object.keys(PLACES[city] ?? { [CITY_CENTRE]: 0 }).map((name) => (
               <option key={name}>{name}</option>
@@ -106,13 +107,17 @@ export function ProfileFields({
           </select>
         </Field>
         <div className="sm:col-span-2">
-          <Field label="House and street" name="address" errors={errors.address}>
+          <Field
+            label="House and street"
+            name="address"
+            errors={errors.address}
+          >
             <input
               id="address"
               name="address"
               defaultValue={profile?.address}
               autoComplete="street-address"
-              className="ruled"
+              className="box"
             />
           </Field>
         </div>
@@ -127,7 +132,7 @@ export function ProfileFields({
             type="number"
             inputMode="numeric"
             defaultValue={profile?.budget ?? 500}
-            className="ruled tabular-nums"
+            className="box tabular-nums"
           />
         </Field>
       </fieldset>

@@ -1,4 +1,4 @@
-// A sheet from the bill book. Forms, carts and orders are all drawn on one.
+// A white card on the mango band. Forms and the menu are drawn on one.
 export function Slip({
   title,
   note,
@@ -9,9 +9,11 @@ export function Slip({
   children: React.ReactNode;
 }) {
   return (
-    <section className="torn-edge bg-slip px-6 pt-6 sm:px-9 sm:pt-8">
-      <header className="flex items-baseline justify-between gap-4 border-b-2 border-ink pb-3">
-        <h1 className="font-display text-2xl font-bold">{title}</h1>
+    <section className="rounded-3xl bg-slip px-6 py-7 shadow-card sm:px-9 sm:py-9">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight">
+          {title}
+        </h1>
         {note && <p className="text-sm text-muted">{note}</p>}
       </header>
       {children}

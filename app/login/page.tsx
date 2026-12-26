@@ -16,7 +16,7 @@ export default async function LoginPage() {
       </Slip>
       <p className="mt-6 text-center">
         First time?{" "}
-        <Link href="/signup" className="font-semibold text-leaf underline">
+        <Link href="/signup" className="font-semibold text-chilli underline">
           Create an account
         </Link>
       </p>

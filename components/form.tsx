@@ -37,7 +37,7 @@ export function Field({
 export function FieldError({ errors }: { errors?: string[] }) {
   if (!errors?.length) return null;
   return (
-    <p role="alert" className="mt-1 text-sm font-medium text-stamp">
+    <p role="alert" className="mt-1 text-sm font-medium text-chilli">
       {errors[0]}
     </p>
   );
@@ -51,10 +51,7 @@ export function SubmitButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      disabled={pending}
-      className="cursor-pointer bg-leaf px-6 py-2.5 font-semibold text-white hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:cursor-wait disabled:opacity-60"
-    >
+    <button disabled={pending} className="button">
       {children}
     </button>
   );

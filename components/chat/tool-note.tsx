@@ -8,11 +8,11 @@ export function ToolNote({ note }: { note: Note }) {
   return (
     <details className="mt-2 border-l-2 border-rule pl-3 text-sm text-muted">
       <summary
-        className={`cursor-pointer list-none hover:underline ${note.ok ? "" : "font-medium text-stamp"}`}
+        className={`cursor-pointer list-none hover:underline ${note.ok ? "" : "font-medium text-chilli"}`}
       >
         {describe(note)}
       </summary>
-      <pre className="mt-2 max-h-72 overflow-auto bg-slip p-3 font-mono text-xs whitespace-pre-wrap text-ink">
+      <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-page p-3 font-mono text-xs whitespace-pre-wrap text-ink">
         {`${note.name}(${pretty(note.input)})\n\n${pretty(note.output)}`}
       </pre>
     </details>

@@ -6,6 +6,17 @@ import { ALLERGENS } from "./profile";
 import { findProblem, type DishFacts } from "./rules";
 import type { User } from "./users";
 
+export const CUISINES = [
+  "Biryani",
+  "Chinese",
+  "Desserts",
+  "Healthy",
+  "North Indian",
+  "Seafood",
+  "South Indian",
+  "Street Food",
+];
+
 export const searchSchema = z.object({
   query: z
     .string()
@@ -18,9 +29,7 @@ export const searchSchema = z.object({
     .string()
     .max(40)
     .optional()
-    .describe(
-      "Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian or Street Food",
-    ),
+    .describe(`One of: ${CUISINES.join(", ")}`),
   veg_only: z.boolean().optional().describe("Only vegetarian dishes"),
   max_price: z
     .number()
