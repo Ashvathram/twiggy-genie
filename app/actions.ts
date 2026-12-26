@@ -42,7 +42,7 @@ export async function signUp(
     return { errors: { email: ["This email already has an account."] } };
   }
   await startSession(user.id);
-  redirect("/profile");
+  redirect("/");
 }
 
 export async function logIn(
@@ -55,7 +55,7 @@ export async function logIn(
   if (!userId) return { message: "That email and password don't match." };
 
   await startSession(userId);
-  redirect("/profile");
+  redirect("/");
 }
 
 export async function logOut() {

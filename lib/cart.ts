@@ -88,6 +88,7 @@ export function describeCart(
           distanceKm(positionOf(user), first),
         )
       : null,
+    deliver_to: [user.address, user.area, user.city].join(", "),
     budget: user.budget,
     // Going over budget is the user's choice, so we warn and don't refuse.
     budget_warning:

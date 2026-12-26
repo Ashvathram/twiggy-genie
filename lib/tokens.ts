@@ -43,3 +43,9 @@ export async function deleteTokens(userId: string, kind: TokenKind) {
     kind,
   ]);
 }
+
+// Reads the token from a header like "Authorization: Bearer abc123".
+export function bearerToken(request: Request) {
+  const header = request.headers.get("authorization") ?? "";
+  return header.match(/^Bearer +(\S+)$/i)?.[1] ?? null;
+}
