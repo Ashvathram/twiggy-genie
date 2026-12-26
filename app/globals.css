@@ -1,18 +1,47 @@
 @import "tailwindcss";
 
-/* The colours and fonts of Twiggy Genie. Tailwind turns each one into classes,
-   for example --color-leaf gives us bg-leaf and text-leaf. */
+/* Twiggy Genie is drawn like a restaurant's bill book: white slips with ruled
+   lines and a torn edge, on the green of a carbon copy.
+   Tailwind turns each colour into classes, such as bg-leaf and text-leaf. */
 @theme inline {
-  --color-paper: #f4f6ef;
-  --color-ink: #17281e;
-  --color-muted: #55645a;
-  --color-line: #cfd8ca;
+  --color-carbon: #dbe8dc;
+  --color-slip: #fcfdfb;
+  --color-ink: #18261d;
+  --color-muted: #536359;
+  --color-rule: #b4c8b8;
   --color-leaf: #17603b;
+  --color-stamp: #b42a1d;
   --font-sans: var(--font-figtree);
   --font-display: var(--font-bricolage);
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-carbon);
   color: var(--color-ink);
+}
+
+/* Gives the bottom a row of small teeth, like paper torn off a pad.
+   The first layer keeps the sheet, the second keeps the teeth under it. */
+@utility torn-edge {
+  padding-bottom: 2.5rem;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / 12px 7px
+      repeat-x;
+}
+
+/* A text box that looks like a ruled line to write on. */
+@utility ruled {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--color-rule);
+  background: transparent;
+  padding-block: 0.375rem;
+  border-radius: 0;
+
+  &:focus {
+    outline: none;
+    border-bottom-color: var(--color-leaf);
+    box-shadow: 0 1px 0 var(--color-leaf);
+  }
 }

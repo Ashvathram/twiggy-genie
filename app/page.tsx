@@ -1,56 +1,62 @@
-// The home page. For now it says what is coming; the chat replaces it in step 5.
+import Link from "next/link";
+import { DietMark } from "@/components/diet-mark";
+import { currentUser } from "@/lib/session";
 
-const promises = [
-  {
-    title: "Your allergies are checked",
-    text: "Dishes with your allergens never reach the cart.",
-  },
-  {
-    title: "Your diet is followed",
-    text: "Veg, Jain, eggetarian or non-veg, set once in your profile.",
-  },
-  {
-    title: "You always say yes first",
-    text: "You see the full order and its price before it is placed.",
-  },
-];
-
-export default function HomePage() {
+// The home page. The chat replaces it in step 5.
+export default async function HomePage() {
+  const user = await currentUser();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6 py-8 sm:px-10">
-      <p className="font-display text-xl font-bold text-leaf">Twiggy Genie</p>
-
-      <section className="grid flex-1 items-center gap-12 py-16 lg:grid-cols-2">
-        <div>
-          <h1 className="font-display text-5xl font-extrabold leading-none tracking-tight text-balance sm:text-6xl">
-            Say what you feel like eating.
-          </h1>
-          <p className="mt-6 max-w-md text-lg text-muted">
-            Genie will find the dish, fill the cart and place the order across
-            six Indian cities. The chat isn&apos;t open yet. We&apos;re building
-            it now.
-          </p>
-        </div>
-
-        <figure>
-          <blockquote className="rounded-3xl rounded-br-md bg-leaf p-8 font-display text-2xl leading-snug text-white">
-            Order something spicy under ₹300 that arrives in 30 minutes. No
-            peanuts, I&apos;m vegetarian.
-          </blockquote>
-          <figcaption className="mt-3 text-right text-sm text-muted">
-            The kind of request Genie is being built for
-          </figcaption>
-        </figure>
-      </section>
-
-      <ul className="grid gap-8 border-t border-line pt-8 sm:grid-cols-3">
-        {promises.map((promise) => (
-          <li key={promise.title}>
-            <h2 className="font-semibold">{promise.title}</h2>
-            <p className="mt-1 text-muted">{promise.text}</p>
-          </li>
-        ))}
-      </ul>
+    <main className="mx-auto grid max-w-5xl gap-12 px-5 pb-16 pt-6 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+      <div>
+        <h1 className="font-display text-5xl font-extrabold leading-none tracking-tight text-balance sm:text-6xl">
+          Say what you feel like eating.
+        </h1>
+        <p className="mt-6 max-w-md text-lg">
+          Genie writes the order down, leaves out what you can&apos;t eat, and
+          sends it only after you say yes.
+        </p>
+        <p className="mt-3 max-w-md text-lg text-muted">
+          Ordering isn&apos;t open yet. You can set up your diet, allergies and
+          address now.
+        </p>
+        <Link
+          href={user ? "/profile" : "/signup"}
+          className="mt-8 inline-block bg-leaf px-6 py-3 font-semibold text-white hover:bg-ink"
+        >
+          {user ? "Open your profile" : "Create an account"}
+        </Link>
+      </div>
+      <SampleOrder />
     </main>
+  );
+}
+
+// An example slip. The dish and price are real ones from the dataset.
+function SampleOrder() {
+  return (
+    <figure className="torn-edge max-w-md self-start bg-slip px-6 pt-6 sm:px-8 lg:rotate-1 lg:justify-self-end">
+      <figcaption className="flex justify-between border-b-2 border-ink pb-3">
+        <span className="font-display text-lg font-bold">Sample order</span>
+        <span className="text-muted">Bengaluru</span>
+      </figcaption>
+      <p className="border-b border-rule py-4 italic">
+        “Something spicy under ₹300. No peanuts, I&apos;m vegetarian.”
+      </p>
+      <p className="flex items-center gap-2 border-b border-rule py-3">
+        <DietMark diet="veg" />
+        <span className="flex-1">1 × Mysore Masala Dosa (Regular)</span>
+        <span className="tabular-nums">₹272</span>
+      </p>
+      <p className="border-b border-rule py-3 text-muted">
+        From Sweet Corner 85
+      </p>
+      <p className="border-b border-rule py-3 text-muted">
+        Spice 4 of 5, no peanuts listed
+      </p>
+      <p className="flex justify-between py-3 font-display text-xl font-bold">
+        <span>Total</span>
+        <span className="tabular-nums">₹272</span>
+      </p>
+    </figure>
   );
 }
