@@ -8,6 +8,7 @@ import { askGemini, type Model, type ModelCall, type Step } from "./gemini";
 import { dishIdeas, mealAt } from "./meals";
 import { getSlip, type SlipState } from "./slip";
 import { TOOLS } from "./tools";
+import { isPlainYes, toEntries, waitingConfirmation } from "./transcript";
 import type { User } from "./users";
 
 // Sent to the chat screen while Genie works.
@@ -86,9 +87,15 @@ export async function answerMessage(
   ];
   const calls: ModelCall[] = [];
   let hasOrdered = false;
-  const instructions = instructionsFor(user, await dishIdeas(user));
 
   try {
+    const placed = await placeAfterYes(user, message, earlier, send);
+    if (placed) {
+      await saveChat(user.id, [...steps, ...placed]);
+      return send({ type: "done", calls });
+    }
+
+    const instructions = instructionsFor(user, await dishIdeas(user));
     for (let round = 1; ; round++) {
       if (round > MAX_ROUNDS) throw new Error("Genie used too many rounds.");
 
@@ -102,24 +109,11 @@ export async function answerMessage(
       const results: Step[] = [];
       for (const step of reply.steps) {
         if (step.type !== "function_call") continue;
-        const { ok, output } = await runTool(user, step, earlier);
-        if (step.name === "place_order" && output.includes("PLACED")) {
+        const { result, ok, output } = await runTool(user, step, earlier, send);
+        if (ok && step.name === "place_order" && output.includes("PLACED")) {
           hasOrdered = true;
         }
-        send({
-          type: "tool",
-          name: step.name,
-          input: step.arguments,
-          output,
-          ok,
-        });
-        results.push({
-          type: "function_result",
-          call_id: step.id,
-          name: step.name,
-          result: [{ type: "text", text: output }],
-          is_error: !ok,
-        });
+        results.push(result);
       }
       steps.push(...reply.steps, ...results);
       if (results.length > 0) send({ type: "slip", slip: await getSlip(user) });
@@ -140,7 +134,63 @@ export async function answerMessage(
   send({ type: "done", calls });
 }
 
+// A plain yes to a preview doesn't need the AI. The code already knows which
+// order was shown, so it places that one. This works even when Gemini is down,
+// and nothing can be misread on the way. Returns null if the AI should answer.
+async function placeAfterYes(
+  user: User,
+  message: string,
+  earlier: Step[],
+  send: (event: GenieEvent) => void,
+): Promise<Step[] | null> {
+  const confirmationId = waitingConfirmation(toEntries(earlier));
+  if (!confirmationId || !isPlainYes(message)) return null;
+
+  const call = {
+    type: "function_call" as const,
+    id: `yes_${confirmationId}`,
+    name: "place_order",
+    arguments: { confirmation_id: confirmationId },
+  };
+  const { result, ok, output } = await runTool(user, call, earlier, send);
+  // The preview ran out or the cart changed. The AI can explain and redo it.
+  if (!ok) return null;
+
+  const { status, total, eta_minutes } = JSON.parse(output);
+  const text =
+    status === "PLACED"
+      ? `Your order is placed. It should arrive in about ${eta_minutes} minutes.`
+      : `₹${total} is a big order, so I'm checking once more before I send it. Shall I place it?`;
+  send({ type: "slip", slip: await getSlip(user) });
+  send({ type: "text", text });
+  return [
+    call,
+    result,
+    { type: "model_output", content: [{ type: "text", text }] },
+  ];
+}
+
+// Runs a tool, shows it on the screen, and packs the result for the model.
 async function runTool(
+  user: User,
+  call: { id: string; name: string; arguments: Record<string, unknown> },
+  earlier: Step[],
+  send: (event: GenieEvent) => void,
+) {
+  const { ok, output } = await tryTool(user, call, earlier);
+  const { name, arguments: input } = call;
+  send({ type: "tool", name, input, output, ok });
+  const result: Step = {
+    type: "function_result",
+    call_id: call.id,
+    name,
+    result: [{ type: "text", text: output }],
+    is_error: !ok,
+  };
+  return { result, ok, output };
+}
+
+async function tryTool(
   user: User,
   call: { name: string; arguments: Record<string, unknown> },
   earlier: Step[],

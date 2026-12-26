@@ -52,6 +52,10 @@ Then open http://localhost:3000.
 | `tests/` | Tests that run against a real Postgres database |
 | `evals/` | Plays the dataset's 40 requests against the live chat and grades them |
 
+## When you say yes
+
+A plain "yes" to a preview is handled by code, not by the AI. The code already holds the confirmation id of the order it showed you, so it places that one. This means the last step still works when the AI is busy or out of free requests, and it can't be misread. "Yes, but make it two" isn't a plain yes, so that goes to the AI.
+
 ## Extras
 
 - **Your usual.** Say "my usual" and Genie looks up the dish you order most, in the amount you usually have. It goes through the same checks as any other dish, so an old favourite is refused if you've become allergic to it.

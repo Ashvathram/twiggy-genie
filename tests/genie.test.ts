@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { viewCart } from "@/lib/cart";
+import { updateCartItem, viewCart } from "@/lib/cart";
 import type { Model, Step } from "@/lib/gemini";
 import { answerMessage, loadChat, type GenieEvent } from "@/lib/genie";
 import { listOrders } from "@/lib/orders";
-import { isWaitingForYes, toEntries } from "@/lib/transcript";
+import { isPlainYes, isWaitingForYes, toEntries } from "@/lib/transcript";
 import type { User } from "@/lib/users";
 import { newUser } from "./helpers";
 
@@ -75,7 +75,7 @@ describe("genie", () => {
 
     const events = await say(
       user,
-      "yes",
+      "yes, sounds good",
       scripted(["place_order", latestConfirmation], "Done."),
     );
     expect(await listOrders(user)).toHaveLength(1);
@@ -119,7 +119,7 @@ describe("genie", () => {
     );
     await say(
       user,
-      "yes",
+      "yes, sounds good",
       scripted(
         ["place_order", latestConfirmation],
         ["place_order", latestConfirmation],
@@ -131,7 +131,7 @@ describe("genie", () => {
 
     await say(
       user,
-      "yes, sure",
+      "yes, I am sure",
       scripted(["place_order", latestConfirmation], "Done."),
     );
     expect(await listOrders(user)).toHaveLength(1);
@@ -191,12 +191,65 @@ describe("genie", () => {
     );
     const events = await say(
       user,
-      "yes",
+      "yes, sounds good",
       scripted(["place_order", latestConfirmation]),
     );
     expect(await listOrders(user)).toHaveLength(1);
     const error = events.find((event) => event.type === "error");
     expect(error?.message).toContain("Your order is placed");
+  });
+
+  describe("a plain yes, with no AI available", () => {
+    const noAi = scripted();
+    const askForDosas = (user: User, quantity: number) =>
+      say(
+        user,
+        "masala dosas",
+        scripted(
+          ["add_to_cart", { dish_id: "D0001", quantity }],
+          ["preview_order", {}],
+          "Place it?",
+        ),
+      );
+
+    test("places the order that was shown", async () => {
+      const user = await newUser();
+      await askForDosas(user, 1);
+      const events = await say(user, "Yes, place the order.", noAi);
+      expect(await listOrders(user)).toHaveLength(1);
+      expect(events.at(-1)).toEqual({ type: "done", calls: [] });
+    });
+
+    test("still asks twice above ₹2,000", async () => {
+      const user = await newUser();
+      await askForDosas(user, 6);
+      await say(user, "yes", noAi);
+      expect(await listOrders(user)).toEqual([]);
+      await say(user, "yes", noAi);
+      expect(await listOrders(user)).toHaveLength(1);
+    });
+
+    test("orders nothing without a preview, or if the cart changed since", async () => {
+      const user = await newUser();
+      await say(user, "yes", noAi);
+      await askForDosas(user, 1);
+      await updateCartItem(user, "D0001", 3);
+      await say(user, "yes", noAi);
+      expect(await listOrders(user)).toEqual([]);
+    });
+  });
+
+  test.each([
+    ["Yes, place the order.", true],
+    ["ok sure", true],
+    ["yes but make it two", false],
+    ["yes?", false],
+    ["no", false],
+    ["don't place the order", false],
+    ["yes no wait", false],
+    ["place the order", false],
+  ])("a plain yes: %s", (message, isYes) => {
+    expect(isPlainYes(message)).toBe(isYes);
   });
 
   test("stops a model that never finishes", async () => {
