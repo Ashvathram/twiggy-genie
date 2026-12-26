@@ -265,6 +265,8 @@ describe("genie", () => {
     ["yes?", false],
     ["no", false],
     ["don't place the order", false],
+    ["haan ji", true],
+    ["हाँ", true],
     ["yes no wait", false],
     ["place the order", false],
   ])("a plain yes: %s", (message, isYes) => {

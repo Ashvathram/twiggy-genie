@@ -56,11 +56,14 @@ Then open http://localhost:3000.
 
 A plain "yes" to a preview is handled by code, not by the AI. The code already holds the confirmation id of the order it showed you, so it places that one. This means the last step still works when the AI is busy or out of free requests, and it can't be misread. "Yes, but make it two" isn't a plain yes, so that goes to the AI.
 
+The **Check the order** button on the slip works the same way. So does a reply that breaks off after the AI has filled the cart: code shows what is in it and asks for the yes.
+
 ## Extras
 
 - **Your usual.** Say "my usual" and Genie looks up the dish you order most, in the amount you usually have. It goes through the same checks as any other dish, so an old favourite is refused if you've become allergic to it.
 - **Time of day.** The opening line and ideas change from breakfast to late night, India time. They only name dishes that you can have and that an open restaurant in your city sells.
-- **Voice.** Tap **Speak** and talk. Genie writes down what it hears, answers, and reads the reply aloud. It works in Chrome, Edge and Safari. This is the browser's own speech recognition, and Chrome and Safari may send the audio to Google or Apple to understand it.
+- **Voice.** Tap **Speak** and talk. Google's speech models write down what you said and read the reply aloud. We send them the 46 dish names, which browsers get wrong. The browser's own version shows the words as you talk, and takes over if Google's models are busy or you're on an Android phone. Speak works in Chrome, Edge and Safari. Recordings aren't saved by us, but Google may use what's sent on its free plan to improve its products.
+- **Menus to tap.** You can browse the restaurants that are open near you, add dishes, and place the order from the slip, all without the AI. Dishes you can't have are greyed out with the reason.
 - **Hinglish.** Write "kuch teekha dikhao 300 ke andar" and Genie answers the same way.
 - **Live tracking.** The order slip updates by itself as the order moves along.
 
