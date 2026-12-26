@@ -14,7 +14,12 @@ const MENU_WORDS = [
   ...new Set(dishes.map((dish) => dish.name.replace(/ \(.*/, ""))),
 ];
 
-const gemini = () => new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// The speech models are only in the beta version of the API for now.
+const gemini = () =>
+  new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    apiVersion: "v1beta",
+  });
 const within = (seconds: number) => ({
   retries: { strategy: "none" as const },
   timeout_ms: seconds * 1000,
