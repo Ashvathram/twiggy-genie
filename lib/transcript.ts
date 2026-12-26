@@ -57,8 +57,11 @@ export const isWaitingForYes = (entries: Entry[]) =>
 // What the slip's button sends. Code answers this one, without the AI.
 export const CHECK_OUT = "That's everything. Show me the order.";
 
-const YES = "yes yeah yea yep yup ya ok okay sure confirm confirmed".split(" ");
-const FILLER = "please place the order it go ahead do that".split(" ");
+const YES =
+  "yes yeah yea yep yup ya ok okay sure confirm confirmed haan हाँ हां".split(
+    " ",
+  );
+const FILLER = "please place the order it go ahead do that ji जी".split(" ");
 
 // True for "Yes, place the order" or "ok sure", and nothing more complicated.
 // "Yes but make it two" has other words in it, so the AI reads that one.

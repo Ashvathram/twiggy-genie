@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notLoggedIn } from "@/lib/api";
 import { answerMessage, clearChat } from "@/lib/genie";
 import { requestUser } from "@/lib/session";
 
@@ -8,12 +9,6 @@ export const maxDuration = 120;
 const messageSchema = z.object({
   message: z.string().trim().min(1).max(1000),
 });
-
-const notLoggedIn = () =>
-  Response.json(
-    { error: { code: "NOT_LOGGED_IN", message: "Log in first." } },
-    { status: 401 },
-  );
 
 // POST /api/chat {"message": "a dessert under 150"}
 // Replies with one JSON event per line, sent as soon as each one happens.
