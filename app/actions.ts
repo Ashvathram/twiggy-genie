@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { accountSchema, profileSchema } from "@/lib/profile";
 import { currentUser, endSession, startSession } from "@/lib/session";
+import { createToken, deleteTokens } from "@/lib/tokens";
 import { checkLogin, createUser, updateProfile } from "@/lib/users";
 
 // What a form gets back: a message per field, one for the whole form, or saved.
@@ -77,4 +78,14 @@ export async function saveProfile(
   }
   await updateProfile(user.id, profile.data);
   return { saved: true };
+}
+
+// Makes the token another assistant uses to order for this user. We store only
+// its hash, so this is the one time it can be shown.
+export async function createAssistantToken(): Promise<{ token?: string }> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+
+  await deleteTokens(user.id, "mcp");
+  return { token: await createToken(user.id, "mcp") };
 }

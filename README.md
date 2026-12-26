@@ -4,7 +4,7 @@ Order food by chatting, with your diet and allergies respected. Built for India 
 
 **Live link:** https://twiggy-genie-sepia-rho.vercel.app
 
-**Status:** step 3 of 8. You can sign up, save your diet and allergies, and search, fill a cart, order, track and cancel through the API. The MCP server and the chat come next.
+**Status:** step 4 of 8. You can order through the API, or from any AI assistant that supports MCP. Genie's own chat comes next.
 
 ## Test logins
 
@@ -36,6 +36,8 @@ Then open http://localhost:3000.
 | `lib/password.ts`, `lib/tokens.ts`, `lib/session.ts` | Password hashing, login tokens and the login cookie |
 | `lib/profile.ts`, `lib/places.ts` | The allowed diets, allergens, cities and areas |
 | `lib/rules.ts` | The diet and allergy rules, and the ₹2,000 limit |
+| `lib/tools.ts` | The tools an AI assistant can use, with their input and output schemas |
+| `lib/mcp.ts`, `app/mcp/` | The MCP server |
 | `lib/search.ts` | Restaurant search and menus |
 | `lib/cart.ts` | The cart. Refuses anything the user can't have |
 | `lib/orders.ts` | Previews, confirmation ids, orders and cancelling |
@@ -43,6 +45,24 @@ Then open http://localhost:3000.
 | `db/schema.sql` | The database tables |
 | `data/` | The dataset, unchanged |
 | `tests/` | Tests that run against a real Postgres database |
+
+## Order from an AI assistant (MCP)
+
+The server is at `https://twiggy-genie-sepia-rho.vercel.app/mcp` (Streamable HTTP). Log in, open **Connect**, and create a token. The page then shows what to paste into Claude Code or Cursor.
+
+Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+
+### Getting a test token
+
+No login needed. Each call makes a new user, so tests never share a cart.
+
+```sh
+curl -X POST https://twiggy-genie-sepia-rho.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+It returns `{"token": "..."}`. Send it to `/mcp` as `Authorization: Bearer <token>`. An allergen or city we don't know gets an error, because ignoring an allergy would be unsafe.
 
 ## The API
 
