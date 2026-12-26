@@ -18,6 +18,8 @@ export type Model = (request: {
 // If the first model is busy or out of free quota, we ask the second.
 const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 
+const SECONDS_TO_REPLY = 25;
+
 const FUNCTIONS = TOOLS.map((tool) => ({
   type: "function" as const,
   name: tool.name,
@@ -51,15 +53,20 @@ const askOne = async (
   { instructions, steps, onText }: Parameters<Model>[0],
 ) => {
   const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const stream = await gemini.interactions.create({
-    model,
-    system_instruction: instructions,
-    input: steps,
-    tools: FUNCTIONS,
-    generation_config: { thinking_level: "low" },
-    store: false, // we keep the conversation ourselves
-    stream: true,
-  });
+  const stream = await gemini.interactions.create(
+    {
+      model,
+      system_instruction: instructions,
+      input: steps,
+      tools: FUNCTIONS,
+      generation_config: { thinking_level: "low" },
+      store: false, // we keep the conversation ourselves
+      stream: true,
+    },
+    // The library would silently retry a busy model for minutes. Give up
+    // quickly, so that the next model can answer.
+    { retries: { strategy: "none" }, timeout_ms: SECONDS_TO_REPLY * 1000 },
+  );
 
   // Each step arrives in small pieces. Put them back together.
   const added: Step[] = [];
