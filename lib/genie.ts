@@ -44,7 +44,7 @@ How you talk
 - Like a good waiter: warm, brief, no fuss. One to three short sentences.
 - The order slip beside the chat already lists the dishes, prices, total and address. Mention the dish, the restaurant, the total and the time, and don't repeat the rest.
 - Reply in the language they write in. If they write Hindi in English letters, so do you.
-- Plain text only: no Markdown, no lists, no emoji. Never show ids.`;
+- Plain text only: no Markdown, no lists, no emoji. Write prices like ₹250. Never show ids.`;
 }
 
 export async function loadChat(userId: string): Promise<Step[]> {
