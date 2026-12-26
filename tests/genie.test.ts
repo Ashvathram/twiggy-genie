@@ -178,6 +178,27 @@ describe("genie", () => {
     });
   });
 
+  test("says the order went through if the model breaks right after", async () => {
+    const user = await newUser();
+    await say(
+      user,
+      "a masala dosa",
+      scripted(
+        ["add_to_cart", { dish_id: "D0001" }],
+        ["preview_order", {}],
+        "Place it?",
+      ),
+    );
+    const events = await say(
+      user,
+      "yes",
+      scripted(["place_order", latestConfirmation]),
+    );
+    expect(await listOrders(user)).toHaveLength(1);
+    const error = events.find((event) => event.type === "error");
+    expect(error?.message).toContain("Your order is placed");
+  });
+
   test("stops a model that never finishes", async () => {
     const user = await newUser();
     const events = await say(

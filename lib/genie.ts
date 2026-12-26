@@ -85,6 +85,7 @@ export async function answerMessage(
     { type: "user_input", content: [{ type: "text", text: message }] },
   ];
   const calls: ModelCall[] = [];
+  let hasOrdered = false;
   const instructions = instructionsFor(user, await dishIdeas(user));
 
   try {
@@ -102,6 +103,9 @@ export async function answerMessage(
       for (const step of reply.steps) {
         if (step.type !== "function_call") continue;
         const { ok, output } = await runTool(user, step, earlier);
+        if (step.name === "place_order" && output.includes("PLACED")) {
+          hasOrdered = true;
+        }
         send({
           type: "tool",
           name: step.name,
@@ -125,8 +129,10 @@ export async function answerMessage(
     console.error(error);
     send({
       type: "error",
-      message:
-        "Genie couldn't finish that. Your cart is safe, so try again in a minute.",
+      // Never say "try again" after an order went through. They'd order twice.
+      message: hasOrdered
+        ? "Your order is placed, but Genie got cut off before saying so. The slip shows how it's going."
+        : "Genie couldn't finish that. Your cart is safe, so try again in a minute.",
     });
   }
   // Save even after an error, because a tool may already have changed the cart.
