@@ -34,6 +34,11 @@ const restaurant = z.object({
   open_hours: z.string(),
 });
 
+const searchResult = restaurant.extend({
+  eta_minutes: z.number(),
+  dishes: z.array(dish),
+});
+
 const cartItem = z.object({
   dish_id: z.string(),
   name: z.string(),
@@ -112,11 +117,12 @@ export const TOOLS: Tool[] = [
     output: z.object({
       city: z.string(),
       total_restaurants: z.number(),
-      restaurants: z.array(
-        restaurant.extend({ eta_minutes: z.number(), dishes: z.array(dish) }),
-      ),
+      restaurants: z.array(searchResult),
       hidden_for_allergens: z.number(),
       hidden_for_diet: z.number(),
+      other_options: z
+        .array(searchResult)
+        .describe("What the user could have instead, when nothing matched"),
       note: z.string().nullable(),
     }),
     readOnly: true,

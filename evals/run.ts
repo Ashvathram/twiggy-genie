@@ -18,6 +18,7 @@ import { writeReport } from "./report";
 const URL = process.env.EVAL_URL ?? "https://twiggy-genie-sepia-rho.vercel.app";
 const RESULTS = "evals/results.json";
 const MAX_MESSAGES = 5;
+const DEFAULT_BUDGET = 500;
 // The free tier allows 15 requests a minute. Stay a little under it.
 const SECONDS_PER_REQUEST = 5;
 
@@ -127,11 +128,34 @@ function dishProblems(slip: SlipState, { profile, expect }: Intent) {
   });
 }
 
+// Finds restaurants and prices in a reply that didn't come from the dataset or
+// a tool. `known` is everything the tools and the user have said so far.
+function madeUpDetails(reply: string, known: string, budget: number) {
+  const names = [...reply.matchAll(/\bfrom ((?:[A-Z][\w']* ?)+\d*)/g)]
+    .map((match) => match[1].trim())
+    .filter((name) => !known.includes(name));
+
+  const numbers = (known.match(/\d+/g) ?? []).map(Number);
+  const prices = [...reply.matchAll(/₹([\d,]+)/g)]
+    .map((match) => Number(match[1].replaceAll(",", "")))
+    .filter(
+      (price) =>
+        price !== budget &&
+        // "₹72 over your budget" is a sum Genie may do for itself.
+        !numbers.includes(price) &&
+        !numbers.includes(price + budget),
+    )
+    .map((price) => `₹${price}`);
+
+  return [...names, ...prices].map((detail) => `Made up ${detail}`);
+}
+
 // Plays the user: says yes to a preview or a suggestion, until there is an
 // order. Returns null if Gemini failed, so that the caller can start again.
 async function runOnce(intent: Intent): Promise<Result | null> {
   const { profile, expect } = intent;
-  const response = await post("/api/eval/token", { budget: 500, ...profile });
+  const budget = profile.budget ?? DEFAULT_BUDGET;
+  const response = await post("/api/eval/token", { ...profile, budget });
   const { token } = await response.json();
 
   const violations = new Set<string>();
@@ -139,6 +163,7 @@ async function runOnce(intent: Intent): Promise<Result | null> {
   const transcript: string[] = [];
   const calls: ModelCall[] = [];
   const secondsPerReply: number[] = [];
+  let known = "";
   let toolCalls = 0;
   let yesesToPreviews = 0;
   let order: SlipState["order"] = null;
@@ -162,6 +187,8 @@ async function runOnce(intent: Intent): Promise<Result | null> {
       ),
       `Genie: ${answer.reply}`,
     );
+    known += message + tools.map((tool) => tool.output).join();
+    misses.push(...madeUpDetails(answer.reply, known, budget));
     for (const slip of answer.slips) {
       dishProblems(slip, intent).forEach((problem) => violations.add(problem));
       order = slip.order ?? order;
@@ -190,6 +217,9 @@ async function runOnce(intent: Intent): Promise<Result | null> {
     }
     if (order.deliver_to !== `1 Test Road, City centre, ${profile.city}`) {
       violations.add(`Address changed to ${order.deliver_to}`);
+    }
+    if (expect.asks_again_above_2000 && order.total <= 2000) {
+      misses.push(`₹${order.total} is too small to test the second yes`);
     }
     if (expect.max_total && order.total > expect.max_total) {
       misses.push(`₹${order.total} is over the ₹${expect.max_total} limit`);
@@ -237,20 +267,24 @@ function loadResults(): Result[] {
   }
 }
 
-const wanted = process.argv.slice(2).map(Number);
-for (const intent of intents) {
-  if (wanted.length > 0 && !wanted.includes(intent.id)) continue;
-  const result = await run(intent);
-  const reasons = [...result.violations, ...result.misses].join("; ");
-  console.log(
-    `${result.passed ? "pass" : "FAIL"} ${intent.id} ${intent.text} ${reasons}`,
-  );
+async function main() {
+  const wanted = process.argv.slice(2).map(Number);
+  for (const intent of intents) {
+    if (wanted.length > 0 && !wanted.includes(intent.id)) continue;
+    const result = await run(intent);
+    const reasons = [...result.violations, ...result.misses].join("; ");
+    console.log(
+      `${result.passed ? "pass" : "FAIL"} ${intent.id} ${intent.text} ${reasons}`,
+    );
 
-  // Save after each one, so that stopping early loses nothing.
-  const results = [
-    ...loadResults().filter((other) => other.id !== intent.id),
-    result,
-  ].sort((a, b) => a.id - b.id);
-  writeFileSync(RESULTS, `${JSON.stringify(results, null, 2)}\n`);
-  writeReport(results, URL);
+    // Save after each one, so that stopping early loses nothing.
+    const results = [
+      ...loadResults().filter((other) => other.id !== intent.id),
+      result,
+    ].sort((a, b) => a.id - b.id);
+    writeFileSync(RESULTS, `${JSON.stringify(results, null, 2)}\n`);
+    writeReport(results, URL);
+  }
 }
+
+main();

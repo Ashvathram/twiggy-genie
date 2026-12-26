@@ -127,7 +127,7 @@ function showDish(row: DishRow, km: number) {
 
 // Finds dishes this user can safely eat in their own city, grouped by
 // restaurant. Fastest restaurants come first.
-export async function searchRestaurants(user: User, filters: SearchFilters) {
+async function findDishes(user: User, filters: SearchFilters) {
   const patterns = wordPatterns(filters.query);
   let rows: (DishRow & RestaurantRow)[] = [];
 
@@ -199,20 +199,42 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
     (a, b) => a.eta_minutes - b.eta_minutes,
   );
   return {
-    city: user.city,
-    total_restaurants: found.length,
+    total: found.length,
     restaurants: found.slice(0, filters.limit ?? 5).map((restaurant) => ({
       ...restaurant,
       dishes: restaurant.dishes.slice(0, 5),
     })),
+    hidden,
+  };
+}
+
+export async function searchRestaurants(user: User, filters: SearchFilters) {
+  const { total, restaurants, hidden } = await findDishes(user, filters);
+
+  // With nothing real to offer, a model may make up a restaurant. So when
+  // nothing matches, look again without the words and cuisine, and give it
+  // dishes the user can really order. Price and other limits still apply.
+  const others =
+    total === 0
+      ? await findDishes(user, {
+          ...filters,
+          query: undefined,
+          cuisine: undefined,
+          limit: 3,
+        })
+      : null;
+
+  return {
+    city: user.city,
+    total_restaurants: total,
+    restaurants,
     // Lets an assistant say why something the user asked for is missing.
     hidden_for_allergens: hidden.allergen,
     hidden_for_diet: hidden.diet,
-    // With nothing to go on, a model may make up a restaurant. Tell it not to.
-    note:
-      found.length === 0
-        ? "Nothing matched. Search again with fewer words or filters before you suggest anything. Only suggest what a search returns."
-        : null,
+    other_options: others?.restaurants ?? [],
+    note: others
+      ? "Nothing matched. Say so, then suggest a dish from other_options, or search again with fewer words or filters. Suggest only what a search returned."
+      : null,
   };
 }
 
