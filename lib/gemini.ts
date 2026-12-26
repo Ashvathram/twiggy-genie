@@ -15,10 +15,16 @@ export type Model = (request: {
   onText: (text: string) => void;
 }) => Promise<{ steps: Step[]; usage: Usage }>;
 
-// If the first model is busy or out of free quota, we ask the second.
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-
-const SECONDS_TO_REPLY = 25;
+// Best first. If one is busy or out of free quota, we ask the next, and leave
+// the busy one alone for a minute.
+const MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+];
+const SECONDS_TO_REPLY = 15;
+const SECONDS_TO_REST = 60;
+const restingUntil = new Map<string, number>();
 
 const FUNCTIONS = TOOLS.map((tool) => ({
   type: "function" as const,
@@ -36,16 +42,23 @@ export const askGemini: Model = async (request) => {
     request.onText(text);
   };
 
-  for (const model of MODELS) {
+  const isRested = (model: string) =>
+    (restingUntil.get(model) ?? 0) < Date.now();
+  const rested = MODELS.filter(isRested);
+
+  let problem: unknown;
+  for (const model of rested.length > 0 ? rested : MODELS) {
     try {
       return await askOne(model, { ...request, onText });
     } catch (error) {
-      console.error(model, error);
+      console.error(`${model}: ${error}`);
+      restingUntil.set(model, Date.now() + SECONDS_TO_REST * 1000);
+      problem = error;
       // Once the user has seen half an answer, don't start another one.
-      if (hasSpoken || model === MODELS.at(-1)) throw error;
+      if (hasSpoken) break;
     }
   }
-  throw new Error("No model is set.");
+  throw problem;
 };
 
 const askOne = async (
