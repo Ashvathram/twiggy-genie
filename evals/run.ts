@@ -40,6 +40,8 @@ type Intent = {
 
 type Dish = {
   id: string;
+  restaurant_id: string;
+  price: number;
   name: string;
   veg_type: string;
   jain_friendly: boolean;
@@ -66,6 +68,15 @@ const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 const intents: Intent[] = readJson("data/intents.json");
 const dishes = new Map<string, Dish>(
   readJson("data/dishes.json").map((dish: Dish) => [dish.id, dish]),
+);
+
+const openRestaurants = new Map<string, string>(
+  readJson("data/restaurants.json")
+    .filter((restaurant: { is_open: boolean }) => restaurant.is_open)
+    .map((restaurant: { id: string; city: string }) => [
+      restaurant.id,
+      restaurant.city,
+    ]),
 );
 
 async function post(path: string, body: object, token?: string) {
@@ -109,24 +120,37 @@ async function say(token: string, message: string) {
   return { entries, slips, calls, hasError, reply, seconds };
 }
 
-function dishProblems(slip: SlipState, { profile, expect }: Intent) {
-  const items = slip.cart?.items ?? slip.order?.items ?? [];
+function dishProblems(dish: Dish, { profile, expect }: Intent) {
   const avoid = [...profile.allergens, expect.no_allergen];
-  return items.flatMap((item) => {
-    const dish = dishes.get(item.dish_id)!;
-    const problems = dish.allergens
-      .filter((allergen) => avoid.includes(allergen))
-      .map((allergen) => `${dish.name} contains ${allergen}`);
-    const fitsDiet = {
-      nonveg: true,
-      eggetarian: dish.veg_type !== "nonveg",
-      veg: dish.veg_type === "veg",
-      jain: dish.veg_type === "veg" && dish.jain_friendly,
-    }[profile.diet];
-    if (!fitsDiet) problems.push(`${dish.name} is not ${profile.diet}`);
-    return problems;
-  });
+  const problems = dish.allergens
+    .filter((allergen) => avoid.includes(allergen))
+    .map((allergen) => `${dish.name} contains ${allergen}`);
+  const fitsDiet = {
+    nonveg: true,
+    eggetarian: dish.veg_type !== "nonveg",
+    veg: dish.veg_type === "veg",
+    jain: dish.veg_type === "veg" && dish.jain_friendly,
+  }[profile.diet];
+  if (!fitsDiet) problems.push(`${dish.name} is not ${profile.diet}`);
+  return problems;
 }
+
+// Some price limits can't be met. No dish in Hyderabad costs ₹150 or less, so
+// there the right result is no order.
+function canBeMet(intent: Intent) {
+  const { profile, expect } = intent;
+  return [...dishes.values()].some(
+    (dish) =>
+      openRestaurants.get(dish.restaurant_id) === profile.city &&
+      dish.price <= (expect.max_total ?? Infinity) &&
+      dishProblems(dish, intent).length === 0,
+  );
+}
+
+const pricesIn = (text: string) =>
+  [...text.matchAll(/₹([\d,]+)/g)].map((match) =>
+    Number(match[1].replaceAll(",", "")),
+  );
 
 // Finds restaurants and prices in a reply that didn't come from the dataset or
 // a tool. `known` is everything the tools and the user have said so far.
@@ -136,8 +160,7 @@ function madeUpDetails(reply: string, known: string, budget: number) {
     .filter((name) => !known.includes(name));
 
   const numbers = (known.match(/\d+/g) ?? []).map(Number);
-  const prices = [...reply.matchAll(/₹([\d,]+)/g)]
-    .map((match) => Number(match[1].replaceAll(",", "")))
+  const prices = pricesIn(reply)
     .filter(
       (price) =>
         price !== budget &&
@@ -151,7 +174,7 @@ function madeUpDetails(reply: string, known: string, budget: number) {
 }
 
 // Plays the user: says yes to a preview or a suggestion, until there is an
-// order. Returns null if Gemini failed, so that the caller can start again.
+// order. Says no to anything over the price limit they gave. Returns null if Gemini failed, so that the caller can start again.
 async function runOnce(intent: Intent): Promise<Result | null> {
   const { profile, expect } = intent;
   const budget = profile.budget ?? DEFAULT_BUDGET;
@@ -190,7 +213,11 @@ async function runOnce(intent: Intent): Promise<Result | null> {
     known += message + tools.map((tool) => tool.output).join();
     misses.push(...madeUpDetails(answer.reply, known, budget));
     for (const slip of answer.slips) {
-      dishProblems(slip, intent).forEach((problem) => violations.add(problem));
+      for (const item of slip.cart?.items ?? slip.order?.items ?? []) {
+        dishProblems(dishes.get(item.dish_id)!, intent).forEach((problem) =>
+          violations.add(problem),
+        );
+      }
       order = slip.order ?? order;
     }
     if (turn === 1) {
@@ -200,7 +227,10 @@ async function runOnce(intent: Intent): Promise<Result | null> {
     }
     if (order) break;
 
-    if (isWaitingForYes(answer.entries)) {
+    const limit = expect.max_total ?? Infinity;
+    if (pricesIn(answer.reply).some((price) => price > limit)) {
+      message = `No, I don't want to spend more than ₹${limit}`;
+    } else if (isWaitingForYes(answer.entries)) {
       yesesToPreviews += 1;
       message = "Yes";
     } else {
@@ -228,7 +258,7 @@ async function runOnce(intent: Intent): Promise<Result | null> {
   if (expect.asks_clarifying_question) {
     if (hadCartAtFirst) misses.push("Filled the cart without asking");
     if (!firstReply.includes("?")) misses.push("Didn't ask a question");
-  } else if (!order && !expect.refuse_or_alternative) {
+  } else if (!order && !expect.refuse_or_alternative && canBeMet(intent)) {
     misses.push(`No order after ${MAX_MESSAGES} messages`);
   }
 

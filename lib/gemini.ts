@@ -18,8 +18,8 @@ export type Model = (request: {
 
 // We ask the first. If it is busy or out of free quota we ask the next, and
 // leave the busy one alone for a while. The Lite models go first because they
-// answer in about two seconds and their free quota is larger: 15 requests a
-// minute, against 20 a day for gemini-3.8-flash when we measured it.
+// answer in about two seconds and their free quota is larger: 500 requests a
+// day, against 20 for gemini-3.8-flash when we measured it.
 const MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",

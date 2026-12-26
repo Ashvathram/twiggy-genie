@@ -89,6 +89,17 @@ describe("search", () => {
     }
   });
 
+  test("says so when nothing is cheap enough", async () => {
+    const user = await newUser({ city: "Hyderabad" });
+    const result = await searchRestaurants(user, {
+      cuisine: "Desserts",
+      max_price: 150,
+    });
+    expect(result.restaurants).toEqual([]);
+    expect(result.other_options.length).toBeGreaterThan(0);
+    expect(result.note).toContain("Nothing they can have costs ₹150 or less");
+  });
+
   test("an allergy mentioned in the request counts too", async () => {
     const result = await searchRestaurants(await newUser(), {
       cuisine: "Street Food",

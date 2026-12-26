@@ -213,16 +213,21 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
 
   // With nothing real to offer, a model may make up a restaurant. So when
   // nothing matches, look again without the words and cuisine, and give it
-  // dishes the user can really order. Price and other limits still apply.
-  const others =
-    total === 0
-      ? await findDishes(user, {
-          ...filters,
-          query: undefined,
-          cuisine: undefined,
-          limit: 3,
-        })
-      : null;
+  // dishes the user can really order.
+  let others: typeof restaurants = [];
+  let note: string | null = null;
+  if (total === 0) {
+    const anyDish = { ...filters, query: undefined, cuisine: undefined };
+    others = (await findDishes(user, { ...anyDish, limit: 3 })).restaurants;
+    note =
+      "Nothing matched. Say so, then suggest a dish from other_options, or search again with fewer words or filters. Suggest only what a search returned.";
+
+    if (others.length === 0 && filters.max_price) {
+      const anyPrice = { ...anyDish, max_price: undefined, limit: 3 };
+      others = (await findDishes(user, anyPrice)).restaurants;
+      note = `Nothing they can have costs ₹${filters.max_price} or less. Tell them that first. Everything in other_options costs more, so ask if they want to spend more before you add any of it.`;
+    }
+  }
 
   return {
     city: user.city,
@@ -231,10 +236,8 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
     // Lets an assistant say why something the user asked for is missing.
     hidden_for_allergens: hidden.allergen,
     hidden_for_diet: hidden.diet,
-    other_options: others?.restaurants ?? [],
-    note: others
-      ? "Nothing matched. Say so, then suggest a dish from other_options, or search again with fewer words or filters. Suggest only what a search returned."
-      : null,
+    other_options: others,
+    note,
   };
 }
 
