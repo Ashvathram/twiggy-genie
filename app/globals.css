@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* The colours and fonts of Twiggy Genie. Tailwind turns each one into classes,
+   for example --color-leaf gives us bg-leaf and text-leaf. */
+@theme inline {
+  --color-paper: #f4f6ef;
+  --color-ink: #17281e;
+  --color-muted: #55645a;
+  --color-line: #cfd8ca;
+  --color-leaf: #17603b;
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-bricolage);
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
