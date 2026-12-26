@@ -117,7 +117,8 @@ export function Chat({
           )}
         </div>
         <div className="lg:hidden">{orderSlip}</div>
-        <div ref={end} />
+        {/* The margin leaves room for the text box, which floats on top. */}
+        <div ref={end} className="scroll-mb-28" />
         <Composer isBusy={isBusy} onSend={send} />
       </section>
       <aside aria-label="Your order" className="hidden lg:block">

@@ -50,6 +50,7 @@ const cart = z.object({
   items: z.array(cartItem),
   total: z.number(),
   eta_minutes: z.number().nullable(),
+  deliver_to: z.string(),
   budget: z.number(),
   budget_warning: z.string().nullable(),
 });
@@ -194,7 +195,6 @@ export const TOOLS: Tool[] = [
     output: cart.extend({
       confirmation_id: z.string(),
       expires_at: z.string(),
-      deliver_to: z.string(),
       needs_second_yes: z
         .boolean()
         .describe("True above ₹2,000, when the user must confirm twice"),

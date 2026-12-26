@@ -61,10 +61,11 @@ function CartSlip({
         </p>
       )}
       <Row label="Arrives in about" value={`${cart.eta_minutes} min`} />
+      <Address text={cart.deliver_to} />
       {isWaitingForYes && (
         <button
           onClick={onYes}
-          className="mt-4 w-full cursor-pointer bg-leaf py-3 font-semibold text-white hover:bg-ink"
+          className="mt-1 w-full cursor-pointer bg-leaf py-3 font-semibold text-white hover:bg-ink"
         >
           Yes, place it for {rupees(cart.total)}
         </button>
@@ -108,9 +109,7 @@ function PlacedOrder({
     <Paper title={order.restaurant} stamp={stamp ?? "Placed"}>
       <Items items={order.items} />
       <Row label="Total" value={rupees(order.total)} isTotal />
-      <p className="border-t border-rule py-3 text-sm text-muted">
-        To {order.deliver_to}
-      </p>
+      <Address text={order.deliver_to} />
       <ol aria-label="Delivery progress" className="border-t-2 border-ink">
         {STAGES.map(([stage, label]) => {
           const reached = order.timeline.find((step) => step.status === stage);
@@ -193,6 +192,12 @@ function Items({ items }: { items: Cart["items"] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function Address({ text }: { text: string }) {
+  return (
+    <p className="border-t border-rule py-3 text-sm text-muted">To {text}</p>
   );
 }
 

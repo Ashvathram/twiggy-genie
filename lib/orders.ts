@@ -10,9 +10,6 @@ const PREVIEW_MINUTES = 10;
 
 const newId = (prefix: string) => `${prefix}_${randomBytes(9).toString("hex")}`;
 
-const fullAddress = (user: User) =>
-  [user.address, user.area, user.city].filter(Boolean).join(", ");
-
 // Reads the cart and checks every dish again, because the user may have added
 // an allergy, or the restaurant may have closed, since the dish went in.
 async function loadCheckedCart(query: Query, user: User) {
@@ -53,7 +50,6 @@ export async function previewOrder(user: User) {
     return {
       ...(await savePreview(query, user, cart, false)),
       ...cart,
-      deliver_to: fullAddress(user),
       needs_second_yes: cart.total > SECOND_YES_ABOVE,
     };
   });
@@ -119,7 +115,7 @@ export async function placeOrder(user: User, confirmationId: string) {
         orderId,
         user.id,
         cart.restaurant!.restaurant_id,
-        fullAddress(user),
+        cart.deliver_to,
         JSON.stringify(cart.items),
         cart.total,
         cart.eta_minutes,

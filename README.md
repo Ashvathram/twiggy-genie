@@ -4,7 +4,7 @@ Order food by chatting, with your diet and allergies respected. Built for India 
 
 **Live link:** https://twiggy-genie-sepia-rho.vercel.app
 
-**Status:** step 4 of 8. You can order through the API, or from any AI assistant that supports MCP. Genie's own chat comes next.
+**Status:** step 5 of 8. You can order by chatting with Genie, or from any AI assistant that supports MCP. Evals and the architecture notes come next.
 
 ## Test logins
 
@@ -19,7 +19,7 @@ You need [Node.js](https://nodejs.org) 22.9 or newer and a Postgres database.
 
 ```sh
 npm install
-cp .env.example .env.local   # then put your database address in it
+cp .env.example .env.local   # then fill in the two values
 npm run db:setup             # creates the tables and loads the dataset
 npm run dev
 ```
@@ -36,6 +36,9 @@ Then open http://localhost:3000.
 | `lib/password.ts`, `lib/tokens.ts`, `lib/session.ts` | Password hashing, login tokens and the login cookie |
 | `lib/profile.ts`, `lib/places.ts` | The allowed diets, allergens, cities and areas |
 | `lib/rules.ts` | The diet and allergy rules, and the ₹2,000 limit |
+| `lib/genie.ts` | The agent: asks the model, runs the tools it picks, and repeats until it has an answer |
+| `lib/gemini.ts` | Talks to Gemini, with backup models for when one is busy |
+| `components/chat/` | The chat, the notes on each tool Genie used, and the order slip |
 | `lib/tools.ts` | The tools an AI assistant can use, with their input and output schemas |
 | `lib/mcp.ts`, `app/mcp/` | The MCP server |
 | `lib/search.ts` | Restaurant search and menus |

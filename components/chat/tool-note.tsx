@@ -61,6 +61,8 @@ function describeSearch(sent: Record<string, unknown>) {
   const parts = [
     sent.query ? `for “${sent.query}”` : "the city",
     sent.cuisine && `in ${sent.cuisine}`,
+    sent.veg_only && "veg only",
+    sent.min_spice && `spice ${sent.min_spice} or more`,
     sent.max_price && `under ₹${sent.max_price}`,
     sent.max_eta_minutes && `within ${sent.max_eta_minutes} minutes`,
     sent.min_rating && `rated ${sent.min_rating} or more`,
