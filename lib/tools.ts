@@ -8,6 +8,7 @@ import { z } from "zod";
 import { addToCart, MAX_QUANTITY, updateCartItem, viewCart } from "./cart";
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from "./orders";
 import { getMenu, searchRestaurants, searchSchema } from "./search";
+import { getUsual } from "./usual";
 import type { User } from "./users";
 
 const vegType = z.enum(["veg", "egg", "nonveg"]);
@@ -144,6 +145,29 @@ export const TOOLS: Tool[] = [
     }),
     readOnly: true,
     run: (user, { restaurant_id }) => getMenu(user, restaurant_id),
+  }),
+  tool({
+    name: "get_usual_order",
+    title: "Get the usual",
+    description:
+      "See which dishes the user orders most, and how many. Use it when they ask for their usual, their favourite or the same again. A dish with a problem can't be ordered now, and the text says why.",
+    input: z.object({}),
+    output: z.object({
+      dishes: z.array(
+        z.object({
+          dish_id: z.string(),
+          name: z.string(),
+          restaurant: z.string(),
+          price: z.number(),
+          usual_quantity: z.number(),
+          times_ordered: z.number(),
+          problem: z.string().nullable(),
+        }),
+      ),
+      note: z.string().nullable(),
+    }),
+    readOnly: true,
+    run: getUsual,
   }),
   tool({
     name: "add_to_cart",

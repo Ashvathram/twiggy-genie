@@ -7,14 +7,15 @@ import type { SlipState } from "@/lib/slip";
 import { isWaitingForYes, type Entry } from "@/lib/transcript";
 import { OrderSlip } from "./order-slip";
 import { ToolNote } from "./tool-note";
+import { speak, useVoice, type Voice } from "./use-voice";
 
 export function Chat({
-  name,
+  greeting,
   starters,
   savedEntries,
   savedSlip,
 }: {
-  name: string;
+  greeting: string;
   starters: string[];
   savedEntries: Entry[];
   savedSlip: SlipState;
@@ -24,6 +25,8 @@ export function Chat({
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const router = useRouter();
+  // If they spoke, Genie speaks back.
+  const voice = useVoice((message) => send(message, speak));
   const end = useRef<HTMLDivElement>(null);
 
   // Keeps the newest line in view.
@@ -43,7 +46,8 @@ export function Chat({
     }
   }
 
-  async function send(message: string) {
+  async function send(message: string, onReply?: (reply: string) => void) {
+    let reply = "";
     setProblem(null);
     setIsBusy(true);
     setEntries((before) => [...before, { type: "user", text: message }]);
@@ -55,7 +59,11 @@ export function Chat({
       });
       if (response.status === 401) return router.push("/login");
       if (!response.ok || !response.body) throw new Error("No reply");
-      for await (const event of readEvents(response.body)) handle(event);
+      for await (const event of readEvents(response.body)) {
+        handle(event);
+        if (event.type === "text") reply += event.text;
+      }
+      onReply?.(reply);
     } catch {
       setProblem("The connection dropped. Check your internet and try again.");
     } finally {
@@ -86,7 +94,7 @@ export function Chat({
       >
         <div className="flex-1 pb-6">
           {entries.length === 0 ? (
-            <Welcome name={name} starters={starters} onPick={send} />
+            <Welcome greeting={greeting} starters={starters} onPick={send} />
           ) : (
             <>
               <button
@@ -110,16 +118,16 @@ export function Chat({
               Genie is on it…
             </p>
           )}
-          {problem && (
+          {(problem ?? voice.problem) && (
             <p role="alert" className="mt-4 font-medium text-stamp">
-              {problem}
+              {problem ?? voice.problem}
             </p>
           )}
         </div>
         <div className="lg:hidden">{orderSlip}</div>
         {/* The margin leaves room for the text box, which floats on top. */}
         <div ref={end} className="scroll-mb-28" />
-        <Composer isBusy={isBusy} onSend={send} />
+        <Composer isBusy={isBusy} onSend={send} voice={voice} />
       </section>
       <aside aria-label="Your order" className="hidden lg:block">
         <div className="sticky top-6">{orderSlip}</div>
@@ -129,18 +137,18 @@ export function Chat({
 }
 
 function Welcome({
-  name,
+  greeting,
   starters,
   onPick,
 }: {
-  name: string;
+  greeting: string;
   starters: string[];
   onPick: (message: string) => void;
 }) {
   return (
     <div className="pt-4 lg:pt-14">
       <h1 className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-        What are we eating, {name}?
+        {greeting}
       </h1>
       <ul className="mt-8 max-w-md border-t border-rule">
         {starters.map((starter) => (
@@ -172,12 +180,17 @@ function Line({ entry }: { entry: Entry }) {
   );
 }
 
+const BUTTON =
+  "cursor-pointer px-5 py-2 font-semibold text-white hover:bg-ink disabled:cursor-default disabled:opacity-50";
+
 function Composer({
   isBusy,
   onSend,
+  voice,
 }: {
   isBusy: boolean;
   onSend: (message: string) => void;
+  voice: Voice;
 }) {
   const [text, setText] = useState("");
 
@@ -203,7 +216,8 @@ function Composer({
         id="message"
         rows={1}
         maxLength={1000}
-        value={text}
+        value={voice.isListening ? voice.hearing : text}
+        readOnly={voice.isListening}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           // Enter sends and Shift+Enter starts a new line. Someone typing
@@ -214,15 +228,29 @@ function Composer({
             submit();
           }
         }}
-        placeholder="A dish, a craving or a budget"
+        placeholder={
+          voice.isListening ? "Listening…" : "A dish, a craving or a budget"
+        }
         className="ruled field-sizing-content max-h-32 resize-none text-lg"
       />
-      <button
-        disabled={isBusy || !text.trim()}
-        className="cursor-pointer bg-leaf px-5 py-2 font-semibold text-white hover:bg-ink disabled:cursor-default disabled:opacity-50"
-      >
-        Send
-      </button>
+      {/* With nothing typed there is nothing to send, so offer to listen. */}
+      {voice.canListen && !text.trim() ? (
+        <button
+          type="button"
+          onClick={voice.isListening ? voice.stop : voice.listen}
+          disabled={isBusy}
+          className={`${BUTTON} ${voice.isListening ? "bg-stamp" : "bg-leaf"}`}
+        >
+          {voice.isListening ? "Done" : "Speak"}
+        </button>
+      ) : (
+        <button
+          disabled={isBusy || !text.trim()}
+          className={`${BUTTON} bg-leaf`}
+        >
+          Send
+        </button>
+      )}
     </form>
   );
 }

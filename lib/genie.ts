@@ -5,6 +5,7 @@
 import { query } from "./db";
 import { Refusal } from "./errors";
 import { askGemini, type Model, type ModelCall, type Step } from "./gemini";
+import { dishIdeas, mealAt } from "./meals";
 import { getSlip, type SlipState } from "./slip";
 import { TOOLS } from "./tools";
 import type { User } from "./users";
@@ -21,16 +22,18 @@ export type GenieEvent =
 const MAX_ROUNDS = 10;
 const TURNS_REMEMBERED = 12;
 
-function instructionsFor(user: User) {
+function instructionsFor(user: User, ideas: string[]) {
   const allergies = user.allergens.join(", ").replaceAll("_", " ") || "none";
   return `You are Genie. You take food orders for ${user.name} in a chat.
 
 About ${user.name}
 City: ${user.city}. Diet: ${user.diet}. Allergies: ${allergies}. Usual budget: ₹${user.budget} per order.
+Right now it is time for ${mealAt(new Date()).name}. Dishes that suit it and that they can have: ${ideas.join(", ")}.
 
 Taking an order
 - When the request gives you anything to go on (a dish, a cuisine, a taste, a price, a meal), act on it: search, choose the best match, add it to the cart and preview it, all before you reply. Don't ask which one they want first.
-- When it gives you nothing to go on, such as "something nice" or "make it two" with an empty cart, ask one short question and stop.
+- When it gives you nothing to go on, such as "something nice" or "make it two" with an empty cart, ask one short question and stop. You can mention one or two dishes that suit the time of day.
+- When they ask for their usual, or the same again, call get_usual_order. Add the first dish without a problem, in its usual quantity, and preview it.
 - A price limit is for the whole order unless they say "each". Without one, stay within their usual budget. If you can't, say so.
 - "For two" means two portions. Keep the number they asked for, even when you suggest a different dish.
 - If they name a restaurant or dish we don't have, say so using the name they gave, then suggest one specific dish we do have, with its price.
@@ -82,13 +85,14 @@ export async function answerMessage(
     { type: "user_input", content: [{ type: "text", text: message }] },
   ];
   const calls: ModelCall[] = [];
+  const instructions = instructionsFor(user, await dishIdeas(user));
 
   try {
     for (let round = 1; ; round++) {
       if (round > MAX_ROUNDS) throw new Error("Genie used too many rounds.");
 
       const reply = await askModel({
-        instructions: instructionsFor(user),
+        instructions,
         steps,
         onText: (text) => send({ type: "text", text }),
       });

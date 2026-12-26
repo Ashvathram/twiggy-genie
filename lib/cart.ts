@@ -6,7 +6,7 @@ import type { User } from "./users";
 
 export const MAX_QUANTITY = 50;
 
-type CartRow = DishFacts & {
+export type CartRow = DishFacts & {
   dish_id: string;
   price: number;
   prep_minutes: number;
@@ -18,7 +18,7 @@ type CartRow = DishFacts & {
   lng: number;
 };
 
-const DISH_COLUMNS = `
+export const DISH_COLUMNS = `
   d.id as dish_id, d.name, d.price, d.prep_minutes, d.veg_type,
   d.jain_friendly, d.allergens,
   r.id as restaurant_id, r.name as restaurant_name, r.city, r.is_open,

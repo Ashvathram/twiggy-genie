@@ -2,37 +2,39 @@ import Link from "next/link";
 import { DietMark } from "@/components/diet-mark";
 import { Chat } from "@/components/chat/chat";
 import { loadChat } from "@/lib/genie";
-import type { Diet } from "@/lib/profile";
+import { dishIdeas, mealAt } from "@/lib/meals";
 import { currentUser } from "@/lib/session";
 import { getSlip } from "@/lib/slip";
 import { toEntries } from "@/lib/transcript";
+import { getUsual } from "@/lib/usual";
+import type { User } from "@/lib/users";
 
-// Requests from the dataset that give a good first order.
-const STARTERS: Record<Diet, string[]> = {
-  veg: [
+// Things to tap for a first message: their usual, then ideas for this time of
+// day, then something that shows what Genie can work out.
+async function getStarters(user: User) {
+  const [usual, ideas] = await Promise.all([getUsual(user), dishIdeas(user)]);
+  const favourite = usual.dishes.find((dish) => dish.problem === null);
+  return [
+    ...(favourite ? [`My usual ${favourite.name}`] : []),
+    ...ideas.slice(0, 2),
     "Something spicy under ₹300 that arrives in 30 minutes",
-    "A dessert under ₹150",
-    "South Indian dinner for two",
-  ],
-  jain: ["Get me a light Jain lunch", "Jain food, gluten free"],
-  eggetarian: ["Egg fried rice please", "A dessert under ₹150"],
-  nonveg: [
-    "Chicken biryani for two",
-    "Something spicy under ₹300 that arrives in 30 minutes",
-    "Egg fried rice please",
-  ],
-};
+  ];
+}
 
 // Logged-in users get the chat. Everyone else sees what Genie does.
 export default async function HomePage() {
   const user = await currentUser();
   if (!user) return <Welcome />;
 
-  const [steps, slip] = await Promise.all([loadChat(user.id), getSlip(user)]);
+  const [steps, slip, starters] = await Promise.all([
+    loadChat(user.id),
+    getSlip(user),
+    getStarters(user),
+  ]);
   return (
     <Chat
-      name={user.name}
-      starters={STARTERS[user.diet]}
+      greeting={`${mealAt(new Date()).greeting}, ${user.name}?`}
+      starters={starters}
       savedEntries={toEntries(steps)}
       savedSlip={slip}
     />

@@ -34,6 +34,10 @@ function describe({ name, input, output, ok }: Note) {
       return `Searched ${describeSearch(sent)}. ${count(got.total_restaurants, "restaurant")} found.`;
     case "get_menu":
       return `Read the menu at ${got.name}.`;
+    case "get_usual_order":
+      return got.dishes.length > 0
+        ? `Looked up your usual. ${got.dishes[0].name}.`
+        : "Looked for your usual. No past orders.";
     case "add_to_cart":
       return `Wrote down ${dishName()}.`;
     case "update_cart_item":

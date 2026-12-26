@@ -4,7 +4,7 @@ Order food by chatting, with your diet and allergies respected. Built for India 
 
 **Live link:** https://twiggy-genie-sepia-rho.vercel.app
 
-**Status:** step 6 of 8. You can order by chatting with Genie, or from any AI assistant that supports MCP. The architecture notes come next.
+**Status:** step 7 of 8. You can order by chatting with Genie, or from any AI assistant that supports MCP. The architecture notes come next.
 
 ## Test logins
 
@@ -39,6 +39,8 @@ Then open http://localhost:3000.
 | `lib/genie.ts` | The agent: asks the model, runs the tools it picks, and repeats until it has an answer |
 | `lib/gemini.ts` | Talks to Gemini, with backup models for when one is busy |
 | `components/chat/` | The chat, the notes on each tool Genie used, and the order slip |
+| `lib/usual.ts` | Works out "my usual" from past orders |
+| `lib/meals.ts` | Dish ideas for the time of day in India |
 | `lib/tools.ts` | The tools an AI assistant can use, with their input and output schemas |
 | `lib/mcp.ts`, `app/mcp/` | The MCP server |
 | `lib/search.ts` | Restaurant search and menus |
@@ -50,11 +52,19 @@ Then open http://localhost:3000.
 | `tests/` | Tests that run against a real Postgres database |
 | `evals/` | Plays the dataset's 40 requests against the live chat and grades them |
 
+## Extras
+
+- **Your usual.** Say "my usual" and Genie looks up the dish you order most, in the amount you usually have. It goes through the same checks as any other dish, so an old favourite is refused if you've become allergic to it.
+- **Time of day.** The opening line and ideas change from breakfast to late night, India time. They only name dishes that you can have and that an open restaurant in your city sells.
+- **Voice.** Tap **Speak** and talk. Genie writes down what it hears, answers, and reads the reply aloud. It works in Chrome, Edge and Safari. This is the browser's own speech recognition, and Chrome and Safari may send the audio to Google or Apple to understand it.
+- **Hinglish.** Write "kuch teekha dikhao 300 ke andar" and Genie answers the same way.
+- **Live tracking.** The order slip updates by itself as the order moves along.
+
 ## Order from an AI assistant (MCP)
 
 The server is at `https://twiggy-genie-sepia-rho.vercel.app/mcp` (Streamable HTTP). Log in, open **Connect**, and create a token. The page then shows what to paste into Claude Code or Cursor.
 
-Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+Tools: `search_restaurants`, `get_menu`, `get_usual_order`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
 
 ### Getting a test token
 
