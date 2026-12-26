@@ -1,9 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { updateCartItem, viewCart } from "@/lib/cart";
+import { addToCart, updateCartItem, viewCart } from "@/lib/cart";
 import type { Model, Step } from "@/lib/gemini";
 import { answerMessage, loadChat, type GenieEvent } from "@/lib/genie";
 import { listOrders } from "@/lib/orders";
-import { isPlainYes, isWaitingForYes, toEntries } from "@/lib/transcript";
+import {
+  CHECK_OUT,
+  isPlainYes,
+  isWaitingForYes,
+  toEntries,
+} from "@/lib/transcript";
 import type { User } from "@/lib/users";
 import { newUser } from "./helpers";
 
@@ -163,10 +168,15 @@ describe("genie", () => {
       false,
       false,
       true,
+      true,
     ]);
-    expect(events.some((event) => event.type === "error")).toBe(true);
 
-    // The cart was kept, and the next message carries on from there.
+    // The dish went in before the model broke, so Genie still offers to order.
+    expect(isWaitingForYes(toEntries(await loadChat(user.id)))).toBe(true);
+    expect(events.at(-2)).toMatchObject({
+      text: expect.stringContaining("I got cut off"),
+    });
+    // The next message carries on from there.
     await say(
       user,
       "what's in my cart?",
@@ -218,6 +228,15 @@ describe("genie", () => {
       const events = await say(user, "Yes, place the order.", noAi);
       expect(await listOrders(user)).toHaveLength(1);
       expect(events.at(-1)).toEqual({ type: "done", calls: [] });
+    });
+
+    test("checks out a cart from the slip's button", async () => {
+      const user = await newUser();
+      await addToCart(user, "D0001", 2);
+      await say(user, CHECK_OUT, noAi);
+      expect(await listOrders(user)).toEqual([]);
+      await say(user, "yes", noAi);
+      expect(await listOrders(user)).toHaveLength(1);
     });
 
     test("still asks twice above ₹2,000", async () => {

@@ -54,6 +54,9 @@ export function waitingConfirmation(entries: Entry[]): string | null {
 export const isWaitingForYes = (entries: Entry[]) =>
   waitingConfirmation(entries) !== null;
 
+// What the slip's button sends. Code answers this one, without the AI.
+export const CHECK_OUT = "That's everything. Show me the order.";
+
 const YES = "yes yeah yea yep yup ya ok okay sure confirm confirmed".split(" ");
 const FILLER = "please place the order it go ahead do that".split(" ");
 

@@ -8,7 +8,12 @@ import { askGemini, type Model, type ModelCall, type Step } from "./gemini";
 import { dishIdeas, mealAt } from "./meals";
 import { getSlip, type SlipState } from "./slip";
 import { TOOLS } from "./tools";
-import { isPlainYes, toEntries, waitingConfirmation } from "./transcript";
+import {
+  CHECK_OUT,
+  isPlainYes,
+  toEntries,
+  waitingConfirmation,
+} from "./transcript";
 import type { User } from "./users";
 
 // Sent to the chat screen while Genie works.
@@ -22,6 +27,8 @@ export type GenieEvent =
 // Enough for a search, a cart, a preview and a few second tries.
 const MAX_ROUNDS = 10;
 const TURNS_REMEMBERED = 12;
+const CART_TOOLS = ["add_to_cart", "update_cart_item", "preview_order"];
+const CUT_OFF = "I got cut off, but here is what I have written down: ";
 
 function instructionsFor(user: User, ideas: string[]) {
   const allergies = user.allergens.join(", ").replaceAll("_", " ") || "none";
@@ -87,11 +94,15 @@ export async function answerMessage(
   ];
   const calls: ModelCall[] = [];
   let hasOrdered = false;
+  let hasCart = false;
 
   try {
-    const placed = await placeAfterYes(user, message, earlier, send);
-    if (placed) {
-      await saveChat(user.id, [...steps, ...placed]);
+    const answered =
+      message === CHECK_OUT
+        ? await previewWithoutAi(user, "", earlier, send)
+        : await placeAfterYes(user, message, earlier, send);
+    if (answered) {
+      await saveChat(user.id, [...steps, ...answered]);
       return send({ type: "done", calls });
     }
 
@@ -113,6 +124,7 @@ export async function answerMessage(
         if (ok && step.name === "place_order" && output.includes("PLACED")) {
           hasOrdered = true;
         }
+        if (ok && CART_TOOLS.includes(step.name)) hasCart = true;
         results.push(result);
       }
       steps.push(...reply.steps, ...results);
@@ -121,17 +133,58 @@ export async function answerMessage(
     }
   } catch (error) {
     console.error(error);
-    send({
-      type: "error",
-      // Never say "try again" after an order went through. They'd order twice.
-      message: hasOrdered
-        ? "Your order is placed, but Genie got cut off before saying so. The slip shows how it's going."
-        : "Genie couldn't finish that. Your cart is safe, so try again in a minute.",
-    });
+    // The AI wrote something down and then dropped out. Show what there is, so
+    // that the user can still order it.
+    const shown =
+      hasCart && !hasOrdered
+        ? await previewWithoutAi(user, CUT_OFF, earlier, send)
+        : null;
+    if (shown) steps.push(...shown);
+    else
+      send({
+        type: "error",
+        // Never say "try again" after an order went through. They'd order twice.
+        message: hasOrdered
+          ? "Your order is placed, but Genie got cut off before saying so. The slip shows how it's going."
+          : "Genie couldn't finish that. Your cart is safe, so try again in a minute.",
+      });
   }
   // Save even after an error, because a tool may already have changed the cart.
   await saveChat(user.id, steps);
   send({ type: "done", calls });
+}
+
+// Shows the cart and asks for a yes, without the AI. Returns null if there is
+// nothing to show, or something in the cart can't be ordered any more.
+async function previewWithoutAi(
+  user: User,
+  opening: string,
+  earlier: Step[],
+  send: (event: GenieEvent) => void,
+): Promise<Step[] | null> {
+  const call = {
+    type: "function_call" as const,
+    id: `preview_${Date.now()}`,
+    name: "preview_order",
+    arguments: {},
+  };
+  const { result, ok, output } = await runTool(user, call, earlier, send);
+  if (!ok) return null;
+
+  const { items, restaurant, total, eta_minutes } = JSON.parse(output);
+  const dishes = items
+    .map((item: { quantity: number; name: string }) =>
+      item.quantity > 1 ? `${item.quantity} × ${item.name}` : item.name,
+    )
+    .join(", ");
+  const text = `${opening}${dishes} from ${restaurant.name}. That's ₹${total}, in about ${eta_minutes} minutes. Shall I place it?`;
+  send({ type: "slip", slip: await getSlip(user) });
+  send({ type: "text", text });
+  return [
+    call,
+    result,
+    { type: "model_output", content: [{ type: "text", text }] },
+  ];
 }
 
 // A plain yes to a preview doesn't need the AI. The code already knows which

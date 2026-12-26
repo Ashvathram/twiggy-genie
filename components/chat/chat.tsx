@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { GenieEvent } from "@/lib/genie";
 import type { SlipState } from "@/lib/slip";
-import { isWaitingForYes, type Entry } from "@/lib/transcript";
+import { CHECK_OUT, isWaitingForYes, type Entry } from "@/lib/transcript";
 import { OrderSlip } from "./order-slip";
 import { ToolNote } from "./tool-note";
 import { speak, useVoice, type Voice } from "./use-voice";
@@ -82,6 +82,7 @@ export function Chat({
       slip={slip}
       isWaitingForYes={!isBusy && isWaitingForYes(entries)}
       onYes={() => send("Yes, place the order.")}
+      onCheckOut={() => send(CHECK_OUT)}
       onOrder={(order) => setSlip({ cart: null, order })}
     />
   );

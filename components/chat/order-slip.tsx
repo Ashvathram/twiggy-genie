@@ -14,11 +14,13 @@ export function OrderSlip({
   slip,
   isWaitingForYes,
   onYes,
+  onCheckOut,
   onOrder,
 }: {
   slip: SlipState;
   isWaitingForYes: boolean;
   onYes: () => void;
+  onCheckOut: () => void;
   onOrder: (order: Order) => void;
 }) {
   if (slip.order) return <PlacedOrder order={slip.order} onOrder={onOrder} />;
@@ -28,6 +30,7 @@ export function OrderSlip({
         cart={slip.cart}
         isWaitingForYes={isWaitingForYes}
         onYes={onYes}
+        onCheckOut={onCheckOut}
       />
     );
   }
@@ -45,10 +48,12 @@ function CartSlip({
   cart,
   isWaitingForYes,
   onYes,
+  onCheckOut,
 }: {
   cart: Cart;
   isWaitingForYes: boolean;
   onYes: () => void;
+  onCheckOut: () => void;
 }) {
   return (
     <Paper title={cart.restaurant?.name ?? "Order slip"}>
@@ -62,14 +67,14 @@ function CartSlip({
       )}
       <Row label="Arrives in about" value={`${cart.eta_minutes} min`} />
       <Address text={cart.deliver_to} />
-      {isWaitingForYes && (
-        <button
-          onClick={onYes}
-          className="mt-1 w-full cursor-pointer bg-leaf py-3 font-semibold text-white hover:bg-ink"
-        >
-          Yes, place it for {rupees(cart.total)}
-        </button>
-      )}
+      <button
+        onClick={isWaitingForYes ? onYes : onCheckOut}
+        className="mt-1 w-full cursor-pointer bg-leaf py-3 font-semibold text-white hover:bg-ink"
+      >
+        {isWaitingForYes
+          ? `Yes, place it for ${rupees(cart.total)}`
+          : "Check the order"}
+      </button>
     </Paper>
   );
 }
