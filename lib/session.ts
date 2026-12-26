@@ -1,6 +1,12 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { createToken, deleteToken, findUserId, TOKEN_DAYS } from "./tokens";
+import {
+  bearerToken,
+  createToken,
+  deleteToken,
+  findUserId,
+  TOKEN_DAYS,
+} from "./tokens";
 import { getUser } from "./users";
 
 const COOKIE = "twiggy_session";
@@ -31,3 +37,12 @@ export const currentUser = cache(async () => {
   const userId = await findUserId(token, "web");
   return userId ? getUser(userId) : null;
 });
+
+// The user behind an API request. The website sends its cookie. Our eval
+// script has no browser, so it sends an assistant's token instead.
+export async function requestUser(request: Request) {
+  const token = bearerToken(request);
+  if (!token) return currentUser();
+  const userId = await findUserId(token, "mcp");
+  return userId ? getUser(userId) : null;
+}

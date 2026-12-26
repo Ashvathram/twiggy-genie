@@ -66,7 +66,7 @@ export function orderTimeline(order: OrderTimes, now = new Date()) {
   if (order.cancelled_at) {
     timeline.push({ status: "CANCELLED", at: order.cancelled_at });
   }
-  return timeline;
+  return timeline.map(({ status, at }) => ({ status, at: at.toISOString() }));
 }
 
 // An order can be cancelled until it leaves the restaurant.

@@ -1,10 +1,45 @@
 import Link from "next/link";
 import { DietMark } from "@/components/diet-mark";
+import { Chat } from "@/components/chat/chat";
+import { loadChat } from "@/lib/genie";
+import type { Diet } from "@/lib/profile";
 import { currentUser } from "@/lib/session";
+import { getSlip } from "@/lib/slip";
+import { toEntries } from "@/lib/transcript";
 
-// The home page. The chat replaces it in step 5.
+// Requests from the dataset that give a good first order.
+const STARTERS: Record<Diet, string[]> = {
+  veg: [
+    "Something spicy under ₹300 that arrives in 30 minutes",
+    "A dessert under ₹150",
+    "South Indian dinner for two",
+  ],
+  jain: ["Get me a light Jain lunch", "Jain food, gluten free"],
+  eggetarian: ["Egg fried rice please", "A dessert under ₹150"],
+  nonveg: [
+    "Chicken biryani for two",
+    "Something spicy under ₹300 that arrives in 30 minutes",
+    "Egg fried rice please",
+  ],
+};
+
+// Logged-in users get the chat. Everyone else sees what Genie does.
 export default async function HomePage() {
   const user = await currentUser();
+  if (!user) return <Welcome />;
+
+  const [steps, slip] = await Promise.all([loadChat(user.id), getSlip(user)]);
+  return (
+    <Chat
+      name={user.name}
+      starters={STARTERS[user.diet]}
+      savedEntries={toEntries(steps)}
+      savedSlip={slip}
+    />
+  );
+}
+
+function Welcome() {
   return (
     <main className="mx-auto grid max-w-5xl gap-12 px-5 pb-16 pt-6 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
       <div>
@@ -15,15 +50,11 @@ export default async function HomePage() {
           Genie writes the order down, leaves out what you can&apos;t eat, and
           sends it only after you say yes.
         </p>
-        <p className="mt-3 max-w-md text-lg text-muted">
-          Ordering isn&apos;t open yet. You can set up your diet, allergies and
-          address now.
-        </p>
         <Link
-          href={user ? "/profile" : "/signup"}
+          href="/signup"
           className="mt-8 inline-block bg-leaf px-6 py-3 font-semibold text-white hover:bg-ink"
         >
-          {user ? "Open your profile" : "Create an account"}
+          Create an account
         </Link>
       </div>
       <SampleOrder />

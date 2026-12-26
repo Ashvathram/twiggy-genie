@@ -1,13 +1,12 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createMcpServer } from "@/lib/mcp";
-import { findUserId } from "@/lib/tokens";
+import { bearerToken, findUserId } from "@/lib/tokens";
 import { getUser } from "@/lib/users";
 
 // The address other AI assistants connect to. Each request carries the user's
 // token in its header: "Authorization: Bearer <token>".
 async function handle(request: Request) {
-  const header = request.headers.get("authorization") ?? "";
-  const token = header.match(/^Bearer +(\S+)$/i)?.[1];
+  const token = bearerToken(request);
   const userId = token && (await findUserId(token, "mcp"));
   const user = userId && (await getUser(userId));
   if (!user) {

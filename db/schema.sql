@@ -96,3 +96,10 @@ create table if not exists orders (
   cancelled_at    timestamptz
 );
 create index if not exists orders_user_id on orders (user_id, placed_at desc);
+
+-- Each user's conversation with Genie, in the form the AI model reads it.
+create table if not exists chats (
+  user_id    uuid primary key references users (id) on delete cascade,
+  steps      jsonb not null,
+  updated_at timestamptz not null default now()
+);

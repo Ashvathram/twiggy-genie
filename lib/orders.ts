@@ -174,9 +174,10 @@ function describeOrder(row: OrderRow) {
     items: row.lines,
     total: row.total,
     eta_minutes: row.eta_minutes,
-    placed_at: row.placed_at,
+    placed_at: row.placed_at.toISOString(),
   };
 }
+export type Order = ReturnType<typeof describeOrder>;
 
 async function loadOrder(query: Query, user: User, orderId: string) {
   const [row] = await query<OrderRow>(`${ORDER_SQL} and o.id = $2`, [
