@@ -69,7 +69,35 @@ describe("search", () => {
     const result = await searchRestaurants(user, { query: "prawn curry" });
     expect(result.restaurants).toEqual([]);
     expect(result.hidden_for_allergens).toBeGreaterThan(0);
-    expect(result.note).toContain("Search again");
+    expect(result.note).toContain("Nothing matched");
+  });
+
+  test("offers real dishes the user can have when nothing matches", async () => {
+    const user = await newUser({ diet: "veg", allergens: ["dairy"] });
+    const result = await searchRestaurants(user, {
+      query: "Spice House 7",
+      max_price: 300,
+    });
+    expect(result.restaurants).toEqual([]);
+
+    const others = result.other_options.flatMap((option) => option.dishes);
+    expect(others.length).toBeGreaterThan(0);
+    for (const dish of others) {
+      expect(dish.veg_type).toBe("veg");
+      expect(dish.allergens).not.toContain("dairy");
+      expect(dish.price).toBeLessThanOrEqual(300);
+    }
+  });
+
+  test("says so when nothing is cheap enough", async () => {
+    const user = await newUser({ city: "Hyderabad" });
+    const result = await searchRestaurants(user, {
+      cuisine: "Desserts",
+      max_price: 150,
+    });
+    expect(result.restaurants).toEqual([]);
+    expect(result.other_options.length).toBeGreaterThan(0);
+    expect(result.note).toContain("Nothing they can have costs ₹150 or less");
   });
 
   test("an allergy mentioned in the request counts too", async () => {

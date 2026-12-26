@@ -17,14 +17,14 @@ function scripted(...moves: Move[]): Model {
   return async ({ steps, onText }) => {
     const move = moves[next++];
     if (move === undefined) throw new Error("The script has ended.");
-    const usage = { input: 10, output: 5 };
+    const call = { model: "script", input: 10, output: 5 };
     if (typeof move === "string") {
       onText(move);
       return {
         steps: [
           { type: "model_output", content: [{ type: "text", text: move }] },
         ],
-        usage,
+        call,
       };
     }
     const [name, input] = move;
@@ -38,7 +38,7 @@ function scripted(...moves: Move[]): Model {
           arguments: { ...args },
         },
       ],
-      usage,
+      call,
     };
   };
 }
@@ -82,10 +82,7 @@ describe("genie", () => {
     expect(events.findLast((event) => event.type === "slip")).toMatchObject({
       slip: { cart: null, order: { status: "PLACED" } },
     });
-    expect(events.at(-1)).toEqual({
-      type: "done",
-      usage: { input: 20, output: 10 },
-    });
+    expect(events.at(-1)).toMatchObject({ type: "done", calls: [{}, {}] });
     expect(isWaitingForYes(toEntries(await loadChat(user.id)))).toBe(false);
   });
 

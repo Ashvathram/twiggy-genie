@@ -4,7 +4,7 @@
 // lib/orders.ts decide what is allowed.
 import { query } from "./db";
 import { Refusal } from "./errors";
-import { askGemini, type Model, type Step, type Usage } from "./gemini";
+import { askGemini, type Model, type ModelCall, type Step } from "./gemini";
 import { getSlip, type SlipState } from "./slip";
 import { TOOLS } from "./tools";
 import type { User } from "./users";
@@ -15,7 +15,7 @@ export type GenieEvent =
   | { type: "tool"; name: string; input: unknown; output: string; ok: boolean }
   | { type: "slip"; slip: SlipState }
   | { type: "error"; message: string }
-  | { type: "done"; usage: Usage };
+  | { type: "done"; calls: ModelCall[] };
 
 // Enough for a search, a cart, a preview and a few second tries.
 const MAX_ROUNDS = 10;
@@ -81,7 +81,7 @@ export async function answerMessage(
     ...earlier,
     { type: "user_input", content: [{ type: "text", text: message }] },
   ];
-  const usage: Usage = { input: 0, output: 0 };
+  const calls: ModelCall[] = [];
 
   try {
     for (let round = 1; ; round++) {
@@ -92,8 +92,7 @@ export async function answerMessage(
         steps,
         onText: (text) => send({ type: "text", text }),
       });
-      usage.input += reply.usage.input;
-      usage.output += reply.usage.output;
+      calls.push(reply.call);
 
       const results: Step[] = [];
       for (const step of reply.steps) {
@@ -128,7 +127,7 @@ export async function answerMessage(
   }
   // Save even after an error, because a tool may already have changed the cart.
   await saveChat(user.id, steps);
-  send({ type: "done", usage });
+  send({ type: "done", calls });
 }
 
 async function runTool(

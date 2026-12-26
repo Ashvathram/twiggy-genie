@@ -7,18 +7,19 @@ import { TOOLS } from "./tools";
 // thought, said or asked a tool for, and what the tool answered.
 export type Step = Interactions.Step;
 
-export type Usage = { input: number; output: number };
+// One request to the model, with the tokens it read and wrote.
+export type ModelCall = { model: string; input: number; output: number };
 
 export type Model = (request: {
   instructions: string;
   steps: Step[];
   onText: (text: string) => void;
-}) => Promise<{ steps: Step[]; usage: Usage }>;
+}) => Promise<{ steps: Step[]; call: ModelCall }>;
 
 // We ask the first. If it is busy or out of free quota we ask the next, and
 // leave the busy one alone for a while. The Lite models go first because they
-// answer in about two seconds and their free quota is larger: 15 requests a
-// minute, against 20 a day for gemini-3.8-flash when we measured it.
+// answer in about two seconds and their free quota is larger: 500 requests a
+// day, against 20 for gemini-3.8-flash when we measured it.
 const MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
@@ -86,7 +87,7 @@ const askOne = async (
   // Each step arrives in small pieces. Put them back together.
   const added: Step[] = [];
   const toolInputs: Record<number, string> = {};
-  const usage: Usage = { input: 0, output: 0 };
+  const call: ModelCall = { model, input: 0, output: 0 };
 
   for await (const event of stream) {
     if (event.event_type === "step.start") {
@@ -117,13 +118,13 @@ const askOne = async (
         step.arguments = JSON.parse(input);
       }
     } else if (event.event_type === "interaction.completed") {
-      usage.input = event.interaction.usage?.total_input_tokens ?? 0;
-      usage.output =
+      call.input = event.interaction.usage?.total_input_tokens ?? 0;
+      call.output =
         (event.interaction.usage?.total_output_tokens ?? 0) +
         (event.interaction.usage?.total_thought_tokens ?? 0);
     } else if (event.event_type === "error") {
       throw new Error(`Gemini stopped: ${event.error?.message}`);
     }
   }
-  return { steps: added.filter(Boolean), usage };
+  return { steps: added.filter(Boolean), call };
 };
