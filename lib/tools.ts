@@ -116,6 +116,7 @@ export const TOOLS: Tool[] = [
       ),
       hidden_for_allergens: z.number(),
       hidden_for_diet: z.number(),
+      note: z.string().nullable(),
     }),
     readOnly: true,
     run: searchRestaurants,

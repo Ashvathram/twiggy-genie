@@ -208,6 +208,11 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
     // Lets an assistant say why something the user asked for is missing.
     hidden_for_allergens: hidden.allergen,
     hidden_for_diet: hidden.diet,
+    // With nothing to go on, a model may make up a restaurant. Tell it not to.
+    note:
+      found.length === 0
+        ? "Nothing matched. Search again with fewer words or filters before you suggest anything. Only suggest what a search returns."
+        : null,
   };
 }
 

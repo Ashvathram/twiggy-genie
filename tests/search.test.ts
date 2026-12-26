@@ -69,6 +69,7 @@ describe("search", () => {
     const result = await searchRestaurants(user, { query: "prawn curry" });
     expect(result.restaurants).toEqual([]);
     expect(result.hidden_for_allergens).toBeGreaterThan(0);
+    expect(result.note).toContain("Search again");
   });
 
   test("an allergy mentioned in the request counts too", async () => {
