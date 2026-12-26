@@ -12,6 +12,9 @@ export async function SiteHeader() {
       <nav className="flex items-center gap-5 font-medium">
         {user ? (
           <>
+            <Link href="/connect" className="hover:underline">
+              Connect
+            </Link>
             <Link href="/profile" className="hover:underline">
               {user.name}
             </Link>

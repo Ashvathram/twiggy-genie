@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@vercel/functions": "^4.0.8",
     "next": "16.5.3",
     "pg": "^8.23.1",
@@ -21,6 +22,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",

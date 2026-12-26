@@ -35,3 +35,11 @@ export async function findUserId(token: string, kind: TokenKind) {
 export async function deleteToken(token: string) {
   await query("delete from tokens where token_hash = $1", [hashToken(token)]);
 }
+
+// Used when someone makes a new token, so that a lost one stops working.
+export async function deleteTokens(userId: string, kind: TokenKind) {
+  await query("delete from tokens where user_id = $1 and kind = $2", [
+    userId,
+    kind,
+  ]);
+}

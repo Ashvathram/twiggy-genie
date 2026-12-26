@@ -70,14 +70,14 @@ describe("cart", () => {
     await addToCart(user, "D0001");
     expect(await addToCart(user, "D0002", 2)).toMatchObject({
       total: 343 + 2 * 286,
-      over_budget: true,
+      budget_warning: expect.stringContaining("₹415 over"),
       budget: 500,
     });
     expect(await updateCartItem(user, "D0002", 1)).toMatchObject({
       total: 629,
     });
     const cart = await updateCartItem(user, "D0002", 0);
-    expect(cart).toMatchObject({ total: 343, over_budget: false });
+    expect(cart).toMatchObject({ total: 343, budget_warning: null });
     expect(cart.items.map((item) => item.dish_id)).toEqual(["D0001"]);
   });
 

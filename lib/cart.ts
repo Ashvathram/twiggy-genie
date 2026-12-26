@@ -89,7 +89,11 @@ export function describeCart(
         )
       : null,
     budget: user.budget,
-    over_budget: total > user.budget,
+    // Going over budget is the user's choice, so we warn and don't refuse.
+    budget_warning:
+      total > user.budget
+        ? `The total is ₹${total - user.budget} over the user's ₹${user.budget} budget. Tell them before ordering.`
+        : null,
   };
 }
 export type Cart = ReturnType<typeof describeCart>;
