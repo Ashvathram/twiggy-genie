@@ -52,6 +52,17 @@ describe("search", () => {
     expect(byName.restaurants.map((r) => r.restaurant_id)).toContain("R001");
   });
 
+  test("the word spicy means the spice level, not the name", async () => {
+    const result = await searchRestaurants(await newUser(), {
+      query: "something spicy",
+      limit: 20,
+    });
+    expect(allDishes(result).length).toBeGreaterThan(0);
+    for (const dish of allDishes(result)) {
+      expect(dish.spice_level).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   test("closed restaurants only appear when asked for", async () => {
     const user = await newUser({ city: "Mumbai" });
     const open = await searchRestaurants(user, { limit: 20 });

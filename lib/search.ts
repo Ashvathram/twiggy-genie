@@ -100,10 +100,16 @@ const COLUMNS = `
   r.id as restaurant_id, r.name as restaurant_name, r.city, r.cuisine,
   r.lat, r.lng, r.rating as restaurant_rating, r.open_hours, r.is_open`;
 
+// Words people and assistants search for that no dish or restaurant is called.
+// "Spicy" is a filter on the spice level instead.
+const NOT_IN_NAMES = ["spicy", "something", "food", "dish", "dishes"];
+const SPICY = 3;
+
 // Turns "paneer biryanis" into patterns that match "Paneer Biryani (Large)".
 function wordPatterns(text = "") {
   const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  return words.map((word) =>
+  const inNames = words.filter((word) => !NOT_IN_NAMES.includes(word));
+  return inNames.map((word) =>
     word.length > 3 ? `%${word.replace(/s$/, "")}%` : `%${word}%`,
   );
 }
@@ -163,7 +169,8 @@ async function findDishes(user: User, filters: SearchFilters) {
         filters.veg_only ?? null,
         filters.max_price ?? null,
         filters.min_rating ?? null,
-        filters.min_spice ?? null,
+        filters.min_spice ??
+          (/\bspicy\b/i.test(filters.query ?? "") ? SPICY : null),
         filters.max_spice ?? null,
         filters.include_closed ?? null,
       ],
