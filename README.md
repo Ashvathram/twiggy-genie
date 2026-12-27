@@ -4,7 +4,7 @@ Order food by chatting, with your diet and allergies respected. Built for India 
 
 **Live link:** https://twiggy-genie-sepia-rho.vercel.app
 
-**Status:** step 7 of 8. You can order by chatting with Genie, or from any AI assistant that supports MCP. The architecture notes come next.
+How it works, and why: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Test logins
 
@@ -12,6 +12,22 @@ Order food by chatting, with your diet and allergies respected. Built for India 
 | --- | --- | --- |
 | `meera@twiggy.demo` | `twiggy-demo-123` | Veg, peanut allergy, Bengaluru, ₹500 budget |
 | `farhan@twiggy.demo` | `twiggy-demo-123` | Non-veg, shellfish allergy, Mumbai, ₹800 budget |
+
+## What works
+
+| Feature | Status |
+| --- | --- |
+| Sign up, login, profile with address, diet, allergies and budget | Done |
+| Search with filters, menus, carts, delivery times, order stages | Done |
+| MCP server with all 8 tools and typed inputs and outputs | Done, connects from Claude Code |
+| Genie: chat, changes over several messages, one question when unsure, preview before ordering | Done |
+| Guardrails in code: allergies, diet, a second yes above ₹2,000, hidden instructions | Done |
+| Evals on all 40 sample requests | Done, [with some notes](#evals) |
+| Streaming replies with each tool call shown | Done |
+| Memory of past orders ("my usual") | Done |
+| Live tracking pushed to the page | Done |
+| Bonus: voice, Hinglish, ideas for the time of day | Done |
+| Bonus: group orders, ideas for the weather | Not built |
 
 ## Run it on your computer
 
@@ -120,7 +136,7 @@ Two choices to know about:
 | Model requests | gemini-3.5-flash-lite (196), gemini-3.1-flash-lite (43) |
 | Requests started again because Gemini was busy | 1 |
 
-This is not one clean run. On 26 December, 36 of the first 37 requests passed, then Gemini's free daily quota ran out. After the second fix below, the failed request and the last three were run on the new version, mostly on the backup model, and passed.
+This is not one clean run. On 26 December, 36 of the first 37 requests passed, then Gemini's free daily quota ran out. After the second fix below, the failed request and the last three were run on the new version, mostly on the backup model, and passed. All of this was before a plain "yes" was moved into code.
 
 `npm run evals` plays all 40 requests in `data/intents.json` against the real chat. Each one gets a new user, says yes when Genie asks, and stops at an order or after five messages. The [full table](evals/RESULTS.md) and [every conversation](evals/results.json) are in the repo.
 
@@ -146,6 +162,24 @@ The prompt already said never to invent a restaurant, so more prompting wasn't t
 - The 40 requests are mostly 7 sentences repeated across cities, so they cover less than the number suggests.
 - The played user says yes to everything within their price limit. Changing an order halfway is covered by `tests/` instead.
 - The model can answer differently each time, so another run may not match exactly.
+
+## AI usage log
+
+Nearly all of the code, tests, drawings and documents here were written by Claude Code (Anthropic's coding assistant), one pull request per step. I chose the direction, tried the app, reported what was wrong and merged each step. The commits marked "Claude" are the ones it wrote.
+
+| Step | What AI did | What came back from trying it, and the change |
+| --- | --- | --- |
+| Plan | Turned the brief into 8 steps | I asked for the plan before any code, then one step at a time |
+| Data, API and rules | Wrote the tables, the shop and the safety rules | Tests cover the rules and keep one user's data away from another's |
+| MCP and chat | Wrote both on one shared list of tools | The model tried to approve a ₹3,410 order by itself. Code refused it |
+| Evals | Wrote the script and the grader | Reading the conversations showed an invented restaurant that the grader had passed. Both were fixed |
+| Ordering | Moved the yes and the preview into code | My "yes" failed when the free AI limit ran out. A plain yes is now handled by code |
+| Voice | Used the browser's speech, then Google's | It misheard me and sounded robotic with a real microphone, so it was replaced |
+| Look | Designed the pages and drew the 46 dishes | The first version was too plain. I asked for a warmer, food-first look, and for dark mode |
+
+**Inside the app**, AI does three jobs: it understands what you want, picks which tool to use, and turns speech into text and back.
+
+**Where AI isn't used:** the allergy and diet rules, the price limit for a second yes, the confirmation id, a plain "yes", delivery times and grading the evals. Those have to be right every time, so they are ordinary code.
 
 ## Checks
 
