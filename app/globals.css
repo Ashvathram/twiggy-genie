@@ -41,6 +41,17 @@
 body {
   background: var(--color-page);
   color: var(--color-ink);
+
+  /* Faint plates of food behind every page. They stay put when it scrolls. */
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url("/background.svg");
+    opacity: 0.13;
+    pointer-events: none;
+  }
 }
 
 /* Gives the bottom a row of small teeth, like paper torn off a pad.
