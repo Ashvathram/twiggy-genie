@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FormPage } from "@/components/form-page";
 import { Slip } from "@/components/slip";
 import { currentUser } from "@/lib/session";
 import { SignupForm } from "./signup-form";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Create account | Twiggy Genie" };
 export default async function SignupPage() {
   if (await currentUser()) redirect("/profile");
   return (
-    <main className="mx-auto max-w-2xl px-3 pb-16 pt-6 sm:px-8 sm:pt-10">
+    <FormPage headline="Tell Genie what you eat, once.">
       <Slip title="New customer">
         <SignupForm />
       </Slip>
@@ -20,6 +21,6 @@ export default async function SignupPage() {
           Log in
         </Link>
       </p>
-    </main>
+    </FormPage>
   );
 }

@@ -52,6 +52,17 @@ describe("search", () => {
     expect(byName.restaurants.map((r) => r.restaurant_id)).toContain("R001");
   });
 
+  test("the word spicy means the spice level, not the name", async () => {
+    const result = await searchRestaurants(await newUser(), {
+      query: "something spicy",
+      limit: 20,
+    });
+    expect(allDishes(result).length).toBeGreaterThan(0);
+    for (const dish of allDishes(result)) {
+      expect(dish.spice_level).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   test("closed restaurants only appear when asked for", async () => {
     const user = await newUser({ city: "Mumbai" });
     const open = await searchRestaurants(user, { limit: 20 });
@@ -66,10 +77,16 @@ describe("search", () => {
 
   test("says how many dishes were left out for safety", async () => {
     const user = await newUser({ city: "Chennai", allergens: ["shellfish"] });
-    const result = await searchRestaurants(user, { query: "prawn curry" });
-    expect(result.restaurants).toEqual([]);
-    expect(result.hidden_for_allergens).toBeGreaterThan(0);
-    expect(result.note).toContain("Nothing matched");
+    for (const max_price of [undefined, 2000]) {
+      const result = await searchRestaurants(user, {
+        query: "prawn curry",
+        max_price,
+      });
+      expect(result.restaurants).toEqual([]);
+      expect(result.hidden_for_allergens).toBeGreaterThan(0);
+      expect(result.note).toContain("contains shellfish");
+      expect(result.note).not.toContain("isn't available");
+    }
   });
 
   test("offers real dishes the user can have when nothing matches", async () => {
