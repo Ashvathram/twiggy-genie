@@ -1,10 +1,29 @@
-# Twiggy Genie
+<h1 align="center">Twiggy Genie</h1>
 
-Order food by chatting, with your diet and allergies respected. Built for India AI Open, Round 2 (AI Engineer, Build).
+<p align="center">
+  Say what you feel like eating. Genie finds it, leaves out what you can't eat,<br>
+  and orders only after you say yes.
+</p>
 
-**Live link:** https://twiggy-genie-sepia-rho.vercel.app
+<p align="center">
+  <a href="https://twiggy-genie-sepia-rho.vercel.app"><b>Open the live site</b></a> ·
+  <a href="#test-logins">Test logins</a> ·
+  <a href="#order-from-an-ai-assistant-mcp">MCP</a> ·
+  <a href="#evals">Evals</a> ·
+  <a href="ARCHITECTURE.md">Architecture</a> ·
+  <a href="#ai-usage-log">AI usage log</a>
+</p>
 
-How it works, and why: [ARCHITECTURE.md](ARCHITECTURE.md).
+<p align="center">
+  <a href="https://twiggy-genie-sepia-rho.vercel.app"><img src="docs/home.png" width="820" alt="The home page: Say what you feel like eating"></a>
+</p>
+
+Built for India AI Open, Round 2 (AI Engineer, Build). You can order in three ways: type to Genie, talk to it, or use your own AI assistant over MCP. All three follow the same allergy, diet and confirmation rules, which are plain code.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/order-dark.png">
+  <img src="docs/order.png" alt="A chat with Genie. The user asks for something spicy under ₹300 with no peanuts, says yes to the preview, and the order slip is stamped Placed">
+</picture>
 
 ## Test logins
 
@@ -12,6 +31,8 @@ How it works, and why: [ARCHITECTURE.md](ARCHITECTURE.md).
 | --- | --- | --- |
 | `meera@twiggy.demo` | `twiggy-demo-123` | Veg, peanut allergy, Bengaluru, ₹500 budget |
 | `farhan@twiggy.demo` | `twiggy-demo-123` | Non-veg, shellfish allergy, Mumbai, ₹800 budget |
+
+**Try this:** log in as Meera and ask for "something spicy under ₹300, no peanuts". Then ask for lemon rice, which has peanuts, and see Genie refuse.
 
 ## What works
 
@@ -44,6 +65,11 @@ Then open http://localhost:3000.
 
 ## Where things are
 
+Start with `lib/rules.ts`, `lib/orders.ts` and `lib/genie.ts`. They hold the safety rules, the confirmation step and the agent.
+
+<details>
+<summary>Every folder and file</summary>
+
 | Path | What it does |
 | --- | --- |
 | `app/` | The pages. `app/actions.ts` handles every form |
@@ -71,6 +97,8 @@ Then open http://localhost:3000.
 | `tests/` | Tests that run against a real Postgres database |
 | `evals/` | Plays the dataset's 40 requests against the live chat and grades them |
 
+</details>
+
 ## When you say yes
 
 A plain "yes" to a preview is handled by code, not by the AI. The code already holds the confirmation id of the order it showed you, so it places that one. This means the last step still works when the AI is busy or out of free requests, and it can't be misread. "Yes, but make it two" isn't a plain yes, so that goes to the AI.
@@ -78,6 +106,16 @@ A plain "yes" to a preview is handled by code, not by the AI. The code already h
 The **Check the order** button on the slip works the same way. So does a reply that breaks off after the AI has filled the cart: code shows what is in it and asks for the yes.
 
 ## Extras
+
+<p>
+  <img src="public/dishes/masala-dosa.svg" width="64" alt="">
+  <img src="public/dishes/hyderabadi-chicken-biryani.svg" width="64" alt="">
+  <img src="public/dishes/chole-bhature.svg" width="64" alt="">
+  <img src="public/dishes/pani-puri.svg" width="64" alt="">
+  <img src="public/dishes/fish-fry.svg" width="64" alt="">
+  <img src="public/dishes/gulab-jamun.svg" width="64" alt="">
+  <img src="public/dishes/veg-hakka-noodles.svg" width="64" alt="">
+</p>
 
 - **Your usual.** Say "my usual" and Genie looks up the dish you order most, in the amount you usually have. It goes through the same checks as any other dish, so an old favourite is refused if you've become allergic to it.
 - **Time of day.** The opening line and ideas change from breakfast to late night, India time. They only name dishes that you can have and that an open restaurant in your city sells.
@@ -177,6 +215,7 @@ Nearly all of the code, tests, drawings and documents here were written by Claud
 | Evals | Wrote the script and the grader | Reading the conversations showed an invented restaurant that the grader had passed. Both were fixed. Running all 40 again after adding features caught guessed prices |
 | Ordering | Moved the yes and the preview into code | My "yes" failed when the free AI limit ran out. A plain yes is now handled by code |
 | Voice | Used the browser's speech, then Google's | It misheard me and sounded robotic with a real microphone, so it was replaced |
+| Search | Wrote the search and its notes to the model | Genie offered me dearer desserts in a city that sells none. Search now says if a higher price would help |
 | Look | Designed the pages and drew the 46 dishes | The first version was too plain. I asked for a warmer, food-first look, and for dark mode |
 
 **Inside the app**, AI does three jobs: it understands what you want, picks which tool to use, and turns speech into text and back.

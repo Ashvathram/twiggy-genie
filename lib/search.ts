@@ -176,6 +176,7 @@ async function findDishes(user: User, filters: SearchFilters) {
     allergens: [...user.allergens, ...(filters.avoid_allergens ?? [])],
   };
   const hidden = { allergen: 0, diet: 0 };
+  let cheapest: (DishRow & RestaurantRow) | null = null;
   const restaurants = new Map<
     string,
     ReturnType<typeof showRestaurant> & {
@@ -194,6 +195,7 @@ async function findDishes(user: User, filters: SearchFilters) {
       hidden[problem.code === "ALLERGEN" ? "allergen" : "diet"] += 1;
       continue;
     }
+    if (!cheapest || row.price < cheapest.price) cheapest = row;
     const restaurant = restaurants.get(row.restaurant_id) ?? {
       ...showRestaurant(row),
       eta_minutes: dish.eta_minutes,
@@ -214,6 +216,7 @@ async function findDishes(user: User, filters: SearchFilters) {
       dishes: restaurant.dishes.slice(0, 5),
     })),
     hidden,
+    cheapest: cheapest as (DishRow & RestaurantRow) | null,
   };
 }
 
@@ -234,7 +237,21 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
     if (others.length === 0 && filters.max_price) {
       const anyPrice = { ...anyDish, max_price: undefined, limit: 3 };
       others = (await findDishes(user, anyPrice)).restaurants;
-      note = `Nothing they can have costs ₹${filters.max_price} or less. Tell them that first. Everything in other_options costs more, so ask if they want to spend more before you add any of it.`;
+      note = `Nothing they can have costs ₹${filters.max_price} or less. Tell them that. Everything in other_options costs more, so ask if they want to spend more before you add any of it.`;
+    }
+
+    // Was it only the price? Without this, Genie offered dearer desserts in a
+    // city that has none.
+    const wanted = filters.query ?? filters.cuisine;
+    if (filters.max_price && wanted) {
+      const { cheapest } = await findDishes(user, {
+        ...filters,
+        max_price: undefined,
+      });
+      const answer = cheapest
+        ? `The cheapest match for "${wanted}" is ${cheapest.name} from ${cheapest.restaurant_name} at ₹${cheapest.price}. Offer it.`
+        : `"${wanted}" isn't available in ${user.city} at any price. Say exactly that first, so they don't think a higher price would help.`;
+      note = `${answer} ${note}`;
     }
   }
 

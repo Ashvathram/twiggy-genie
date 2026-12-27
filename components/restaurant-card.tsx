@@ -35,12 +35,12 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
         <div className="absolute inset-0 bg-shade" />
         <DishPicture
           name={dishes[0].name}
-          className="absolute -right-3 top-3 size-40 transition-transform group-hover:rotate-12"
+          className="absolute right-3 top-2 size-32 transition-transform group-hover:rotate-12"
         />
         {second && (
           <DishPicture
             name={second.name}
-            className="absolute -left-4 top-14 size-28"
+            className="absolute bottom-3 left-4 size-20"
           />
         )}
       </div>

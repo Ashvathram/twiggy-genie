@@ -1,4 +1,4 @@
-// A white card on the mango band. Forms and the menu are drawn on one.
+// A white card. Forms and the menu are drawn on one.
 export function Slip({
   title,
   note,

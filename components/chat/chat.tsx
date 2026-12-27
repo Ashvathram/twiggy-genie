@@ -124,7 +124,7 @@ export function Chat({
   }
 
   return (
-    <main className="mx-auto grid max-w-6xl items-start gap-6 px-3 pb-6 sm:px-8 lg:grid-cols-[1fr_21rem]">
+    <main className="mx-auto grid max-w-6xl items-start gap-6 px-3 pb-6 pt-4 sm:px-8 sm:pt-6 lg:grid-cols-[1fr_21rem]">
       <section
         aria-label="Chat with Genie"
         className="flex min-h-[calc(100dvh-7rem)] flex-col rounded-3xl bg-slip px-5 pt-5 shadow-card sm:px-8"
@@ -203,21 +203,24 @@ function Hero({
   );
 }
 
-// A table of food at the edge of the page.
+// Three plates beside the headline. They stay inside the band, so none is cut.
 export function Spread() {
   return (
-    <div aria-hidden="true" className="hidden lg:block">
+    <div
+      aria-hidden="true"
+      className="absolute right-8 top-1/2 hidden h-80 w-80 -translate-y-1/2 lg:block"
+    >
       <DishPicture
         name="Paneer Butter Masala"
-        className="absolute -right-20 top-0 size-64"
+        className="absolute right-0 top-0 size-44"
       />
       <DishPicture
         name="Mysore Masala Dosa"
-        className="absolute right-36 top-24 size-60 rotate-6"
+        className="absolute left-0 top-20 size-44 rotate-6"
       />
       <DishPicture
         name="Gulab Jamun"
-        className="absolute -bottom-20 -right-10 size-60"
+        className="absolute bottom-0 right-2 size-36"
       />
     </div>
   );

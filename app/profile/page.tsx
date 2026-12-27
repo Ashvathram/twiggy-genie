@@ -14,7 +14,7 @@ export default async function ProfilePage() {
   // Keeps only the fields the form shows, so the id stays on the server.
   const profile = profileSchema.parse(user);
   return (
-    <main className="mx-auto max-w-2xl px-3 pb-16 sm:px-8">
+    <main className="mx-auto max-w-2xl px-3 pb-16 pt-6 sm:px-8 sm:pt-10">
       <Slip title="Your profile" note={user.email ?? undefined}>
         <ProfileForm profile={profile} />
       </Slip>
