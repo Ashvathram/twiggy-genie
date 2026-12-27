@@ -27,29 +27,45 @@
   --font-display: var(--font-bricolage);
 }
 
+/* Spices for light mode, plates of food for dark. */
+@utility light-background {
+  --background: url("/background-light.svg");
+  --background-strength: 0.32;
+}
+@utility dark-background {
+  --background: url("/background-dark.svg");
+  --background-strength: 0.13;
+}
+
 /* Follows the device until someone presses the switch in the header. */
 :root {
   color-scheme: light dark;
+  @apply light-background;
+  @media (prefers-color-scheme: dark) {
+    @apply dark-background;
+  }
 }
 :root[data-theme="light"] {
   color-scheme: light;
+  @apply light-background;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  @apply dark-background;
 }
 
 body {
   background: var(--color-page);
   color: var(--color-ink);
 
-  /* Faint plates of food behind every page. They stay put when it scrolls. */
+  /* A faint pattern behind every page. It stays put when the page scrolls. */
   &::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: -1;
-    background: url("/background.svg");
-    opacity: 0.13;
+    background: var(--background);
+    opacity: var(--background-strength);
     pointer-events: none;
   }
 }
