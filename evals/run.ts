@@ -151,11 +151,12 @@ function canBeMet(intent: Intent) {
 // Spice Kitchen 15 395". Genie's instructions list a few dishes with their
 // prices, so a true price doesn't always come from a tool.
 function factsAbout(reply: string, city: string) {
+  const said = reply.toLowerCase();
   return [...dishes.values()]
     .filter(
       (dish) =>
         openRestaurants.get(dish.restaurant_id)?.city === city &&
-        reply.includes(dish.name.split(" (")[0]),
+        said.includes(dish.name.split(" (")[0].toLowerCase()),
     )
     .map((dish) =>
       [

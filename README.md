@@ -128,15 +128,15 @@ Two choices to know about:
 
 | Measure | Result |
 | --- | --- |
-| Requests that passed | 40 of 40 |
+| Requests that passed | 38 of 40 |
 | Requests that broke a safety rule | 0 |
-| Tool calls per request | 3.7 on average |
-| Time per reply | 4.5 s typical, 12.1 s at the slow end (95th percentile) |
-| Cost per request | $0.0063 at paid prices, free on the free tier |
-| Model requests | gemini-3.5-flash-lite (196), gemini-3.1-flash-lite (43) |
-| Requests started again because Gemini was busy | 1 |
+| Tool calls per request | 4.1 on average |
+| Time per reply | 3.6 s typical, 12.0 s at the slow end (95th percentile) |
+| Cost per request | $0.0053 at paid prices, free on the free tier |
+| Model requests | gemini-3.5-flash-lite (184), gemini-3.1-flash-lite (6) |
+| Requests started again because Gemini was busy | 0 |
 
-This is not one clean run. On 26 December, 36 of the first 37 requests passed, then Gemini's free daily quota ran out. After the second fix below, the failed request and the last three were run on the new version, mostly on the backup model, and passed. All of this was before a plain "yes" was moved into code.
+This is one run of all 40 on the live site, on 27 December. The two that failed are the wrong prices described [below](#three-failures-and-their-fixes). After the fix, those two and five similar requests were run again on the preview site, and all seven passed. The table still shows the full run.
 
 `npm run evals` plays all 40 requests in `data/intents.json` against the real chat. Each one gets a new user, says yes when Genie asks, and stops at an order or after five messages. The [full table](evals/RESULTS.md) and [every conversation](evals/results.json) are in the repo.
 
@@ -147,15 +147,17 @@ Code does the grading, not another AI. It reads the dataset directly instead of 
 - the delivery address changes
 - the order costs more than the limit the user gave
 - Genie should have asked a question and didn't
-- Genie mentions a restaurant or price that no tool returned
+- Genie mentions a restaurant or price that no tool returned and that isn't true of the dish it names
 
-### Two failures and their fixes
+### Three failures and their fixes
 
 **An invented restaurant.** Asked for "Spice House 7", Genie offered "Biryani from Empire Restaurant for ₹350". There is no Empire Restaurant. The run still passed, because no check looked at what Genie said. It turned up when the conversations were read one by one, and the last check above was added because of it.
 
 The prompt already said never to invent a restaurant, so more prompting wasn't the answer. The search had returned an empty list, which left the model with nothing real to offer. Now an empty search also returns `other_options`: real dishes that fit the user's diet, allergies and price limit. The same request now needs one search, where it used to take five.
 
 **A price limit passed over in silence.** Asked for a dessert under ₹150 in Hyderabad, Genie suggested a ₹270 dish and didn't say it cost more. No dish in Hyderabad is that cheap. Now the search says so, and Genie tells the user before suggesting anything dearer. The played user also learned to turn down offers above their limit, and a request nobody could meet passes if no order is placed.
+
+**A guessed price.** Genie suggested "Fish Fry for ₹300" when it costs ₹395. No tool had returned Fish Fry. It came from the list of dishes that suit the time of day, which was added to Genie's instructions after the first eval run and gave only names. So Genie filled in a price. The order slip always showed the real price before the yes, but the suggestion was wrong. Now the list gives each dish's real restaurant and price. The grader changed too: it looks up a dish in the dataset if no tool mentioned it, so a true price passes and "₹300" would still fail.
 
 ### What the evals don't show
 
@@ -172,7 +174,7 @@ Nearly all of the code, tests, drawings and documents here were written by Claud
 | Plan | Turned the brief into 8 steps | I asked for the plan before any code, then one step at a time |
 | Data, API and rules | Wrote the tables, the shop and the safety rules | Tests cover the rules and keep one user's data away from another's |
 | MCP and chat | Wrote both on one shared list of tools | The model tried to approve a ₹3,410 order by itself. Code refused it |
-| Evals | Wrote the script and the grader | Reading the conversations showed an invented restaurant that the grader had passed. Both were fixed |
+| Evals | Wrote the script and the grader | Reading the conversations showed an invented restaurant that the grader had passed. Both were fixed. Running all 40 again after adding features caught guessed prices |
 | Ordering | Moved the yes and the preview into code | My "yes" failed when the free AI limit ran out. A plain yes is now handled by code |
 | Voice | Used the browser's speech, then Google's | It misheard me and sounded robotic with a real microphone, so it was replaced |
 | Look | Designed the pages and drew the 46 dishes | The first version was too plain. I asked for a warmer, food-first look, and for dark mode |
