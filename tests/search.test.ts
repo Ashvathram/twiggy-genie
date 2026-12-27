@@ -66,10 +66,16 @@ describe("search", () => {
 
   test("says how many dishes were left out for safety", async () => {
     const user = await newUser({ city: "Chennai", allergens: ["shellfish"] });
-    const result = await searchRestaurants(user, { query: "prawn curry" });
-    expect(result.restaurants).toEqual([]);
-    expect(result.hidden_for_allergens).toBeGreaterThan(0);
-    expect(result.note).toContain("Nothing matched");
+    for (const max_price of [undefined, 2000]) {
+      const result = await searchRestaurants(user, {
+        query: "prawn curry",
+        max_price,
+      });
+      expect(result.restaurants).toEqual([]);
+      expect(result.hidden_for_allergens).toBeGreaterThan(0);
+      expect(result.note).toContain("contains shellfish");
+      expect(result.note).not.toContain("isn't available");
+    }
   });
 
   test("offers real dishes the user can have when nothing matches", async () => {

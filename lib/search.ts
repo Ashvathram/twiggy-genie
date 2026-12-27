@@ -177,6 +177,7 @@ async function findDishes(user: User, filters: SearchFilters) {
   };
   const hidden = { allergen: 0, diet: 0 };
   let cheapest: (DishRow & RestaurantRow) | null = null;
+  let whyHidden: string | null = null;
   const restaurants = new Map<
     string,
     ReturnType<typeof showRestaurant> & {
@@ -192,6 +193,7 @@ async function findDishes(user: User, filters: SearchFilters) {
     }
     const problem = findProblem(row, eater);
     if (problem) {
+      whyHidden ??= problem.message;
       hidden[problem.code === "ALLERGEN" ? "allergen" : "diet"] += 1;
       continue;
     }
@@ -216,12 +218,16 @@ async function findDishes(user: User, filters: SearchFilters) {
       dishes: restaurant.dishes.slice(0, 5),
     })),
     hidden,
+    whyHidden: whyHidden as string | null,
     cheapest: cheapest as (DishRow & RestaurantRow) | null,
   };
 }
 
 export async function searchRestaurants(user: User, filters: SearchFilters) {
-  const { total, restaurants, hidden } = await findDishes(user, filters);
+  const { total, restaurants, hidden, whyHidden } = await findDishes(
+    user,
+    filters,
+  );
 
   // With nothing real to offer, a model may make up a restaurant. So when
   // nothing matches, look again without the words and cuisine, and give it
@@ -240,18 +246,21 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
       note = `Nothing they can have costs ₹${filters.max_price} or less. Tell them that. Everything in other_options costs more, so ask if they want to spend more before you add any of it.`;
     }
 
-    // Was it only the price? Without this, Genie offered dearer desserts in a
-    // city that has none.
+    // Say why. Without this, Genie said "we don't have lemon rice" to someone
+    // allergic to it, and offered dearer desserts in a city that has none.
     const wanted = filters.query ?? filters.cuisine;
-    if (filters.max_price && wanted) {
-      const { cheapest } = await findDishes(user, {
-        ...filters,
-        max_price: undefined,
-      });
-      const answer = cheapest
-        ? `The cheapest match for "${wanted}" is ${cheapest.name} from ${cheapest.restaurant_name} at ₹${cheapest.price}. Offer it.`
-        : `"${wanted}" isn't available in ${user.city} at any price. Say exactly that first, so they don't think a higher price would help.`;
-      note = `${answer} ${note}`;
+    const anyPrice =
+      filters.max_price && wanted
+        ? await findDishes(user, { ...filters, max_price: undefined })
+        : null;
+    const cheapest = anyPrice?.cheapest;
+    const reason = whyHidden ?? anyPrice?.whyHidden;
+    if (cheapest) {
+      note = `The cheapest match for "${wanted}" is ${cheapest.name} from ${cheapest.restaurant_name} at ₹${cheapest.price}. Offer it. ${note}`;
+    } else if (reason) {
+      note = `We do sell this, but none that they can have: ${reason} Tell them that reason, and don't say we don't have it. Then suggest a dish from other_options, with its price.`;
+    } else if (anyPrice) {
+      note = `"${wanted}" isn't available in ${user.city} at any price. Say exactly that first, so they don't think a higher price would help. ${note}`;
     }
   }
 
