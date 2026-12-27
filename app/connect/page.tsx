@@ -15,7 +15,7 @@ export default async function ConnectPage() {
   const host = (await headers()).get("host") ?? "";
   const protocol = host.startsWith("localhost") ? "http" : "https";
   return (
-    <main className="mx-auto max-w-3xl px-3 pb-16 pt-2 sm:px-8">
+    <main className="mx-auto max-w-3xl px-3 pb-16 pt-6 sm:px-8 sm:pt-10">
       <Slip title="Connect an assistant">
         <ConnectForm address={`${protocol}://${host}/mcp`} />
       </Slip>

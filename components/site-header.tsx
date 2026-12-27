@@ -6,39 +6,41 @@ import { ThemeSwitch } from "./theme-switch";
 export async function SiteHeader() {
   const user = await currentUser();
   return (
-    <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 sm:px-8">
-      <Link
-        href="/"
-        className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight"
-      >
-        <Twig />
-        Twiggy Genie
-      </Link>
-      <nav className="flex items-center gap-4 font-semibold sm:gap-5">
-        {user ? (
-          <>
-            <Link href="/restaurants" className="hover:underline">
-              Restaurants
+    <header className="bg-band">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 sm:px-8">
+        <Link
+          href="/"
+          className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight"
+        >
+          <Twig />
+          Twiggy Genie
+        </Link>
+        <nav className="flex items-center gap-4 font-semibold sm:gap-5">
+          {user ? (
+            <>
+              <Link href="/restaurants" className="hover:underline">
+                Restaurants
+              </Link>
+              <Link href="/connect" className="hover:underline">
+                Connect
+              </Link>
+              <Link href="/profile" className="hover:underline">
+                {user.name}
+              </Link>
+              <form action={logOut}>
+                <button className="cursor-pointer hover:underline">
+                  Log out
+                </button>
+              </form>
+            </>
+          ) : (
+            <Link href="/login" className="hover:underline">
+              Log in
             </Link>
-            <Link href="/connect" className="hover:underline">
-              Connect
-            </Link>
-            <Link href="/profile" className="hover:underline">
-              {user.name}
-            </Link>
-            <form action={logOut}>
-              <button className="cursor-pointer hover:underline">
-                Log out
-              </button>
-            </form>
-          </>
-        ) : (
-          <Link href="/login" className="hover:underline">
-            Log in
-          </Link>
-        )}
-        <ThemeSwitch />
-      </nav>
+          )}
+          <ThemeSwitch />
+        </nav>
+      </div>
     </header>
   );
 }

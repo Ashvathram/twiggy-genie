@@ -23,7 +23,7 @@ export default async function RestaurantsPage({
   });
 
   return (
-    <main className="mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8">
+    <main className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8">
       <h1 className="font-display text-4xl font-extrabold tracking-tight">
         Open now in {user.city}
       </h1>

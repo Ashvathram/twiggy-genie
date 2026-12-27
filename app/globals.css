@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Mango, chilli and curry leaf. White cards sit on a coloured band, and the
-   order slip keeps the torn edge of a restaurant's bill book.
+/* Mango, chilli and curry leaf. The header is a coloured band, food sits
+   on white cards, and the order slip keeps the torn edge of a restaurant's bill book.
    Tailwind turns each colour into classes, such as bg-page and text-ink.
    light-dark() holds the colour for light mode, then the one for dark mode. */
 @theme inline {
@@ -38,10 +38,8 @@
   color-scheme: dark;
 }
 
-/* Every page starts with a coloured band behind its first card. */
 body {
-  background: linear-gradient(var(--color-band) 0 0) top / 100% 20rem no-repeat
-    var(--color-page);
+  background: var(--color-page);
   color: var(--color-ink);
 }
 

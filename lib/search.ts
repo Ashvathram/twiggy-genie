@@ -176,6 +176,7 @@ async function findDishes(user: User, filters: SearchFilters) {
     allergens: [...user.allergens, ...(filters.avoid_allergens ?? [])],
   };
   const hidden = { allergen: 0, diet: 0 };
+  let cheapest: (DishRow & RestaurantRow) | null = null;
   const restaurants = new Map<
     string,
     ReturnType<typeof showRestaurant> & {
@@ -194,6 +195,7 @@ async function findDishes(user: User, filters: SearchFilters) {
       hidden[problem.code === "ALLERGEN" ? "allergen" : "diet"] += 1;
       continue;
     }
+    if (!cheapest || row.price < cheapest.price) cheapest = row;
     const restaurant = restaurants.get(row.restaurant_id) ?? {
       ...showRestaurant(row),
       eta_minutes: dish.eta_minutes,
@@ -214,6 +216,7 @@ async function findDishes(user: User, filters: SearchFilters) {
       dishes: restaurant.dishes.slice(0, 5),
     })),
     hidden,
+    cheapest: cheapest as (DishRow & RestaurantRow) | null,
   };
 }
 
@@ -235,6 +238,18 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
       const anyPrice = { ...anyDish, max_price: undefined, limit: 3 };
       others = (await findDishes(user, anyPrice)).restaurants;
       note = `Nothing they can have costs ₹${filters.max_price} or less. Tell them that first. Everything in other_options costs more, so ask if they want to spend more before you add any of it.`;
+    }
+
+    // Was it only the price? Without this, Genie offered dearer desserts in a
+    // city that has none.
+    if (filters.max_price && (filters.query || filters.cuisine)) {
+      const { cheapest } = await findDishes(user, {
+        ...filters,
+        max_price: undefined,
+      });
+      note += cheapest
+        ? ` The cheapest match for what they asked is ${cheapest.name} from ${cheapest.restaurant_name} at ₹${cheapest.price}. Tell them, and let them choose.`
+        : " What they asked for isn't available at any price, so say that and don't offer a dearer one.";
     }
   }
 

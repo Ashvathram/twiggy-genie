@@ -100,6 +100,23 @@ describe("search", () => {
     expect(result.note).toContain("Nothing they can have costs ₹150 or less");
   });
 
+  test("says at once when a higher price wouldn't help either", async () => {
+    const dessertsUnder50 = { cuisine: "Desserts", max_price: 50 };
+    // Mumbai has no dessert restaurants. Bengaluru has, but not this cheap.
+    const none = await searchRestaurants(
+      await newUser({ city: "Mumbai" }),
+      dessertsUnder50,
+    );
+    expect(none.note).toContain("isn't available at any price");
+
+    const dearer = await searchRestaurants(
+      await newUser({ city: "Bengaluru" }),
+      dessertsUnder50,
+    );
+    expect(dearer.restaurants).toEqual([]);
+    expect(dearer.note).toMatch(/cheapest match .* at ₹\d+/);
+  });
+
   test("an allergy mentioned in the request counts too", async () => {
     const result = await searchRestaurants(await newUser(), {
       cuisine: "Street Food",

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Create account | Twiggy Genie" };
 export default async function SignupPage() {
   if (await currentUser()) redirect("/profile");
   return (
-    <main className="mx-auto max-w-2xl px-3 pb-16 sm:px-8">
+    <main className="mx-auto max-w-2xl px-3 pb-16 pt-6 sm:px-8 sm:pt-10">
       <Slip title="New customer">
         <SignupForm />
       </Slip>
