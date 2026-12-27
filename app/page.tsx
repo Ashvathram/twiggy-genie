@@ -41,7 +41,7 @@ export default async function HomePage() {
           </h2>
           <Link
             href="/restaurants"
-            className="font-semibold text-chilli hover:underline"
+            className="font-semibold text-warning hover:underline"
           >
             See all
           </Link>
@@ -72,7 +72,7 @@ const TABLE = [
 function Welcome() {
   return (
     <main>
-      <section className="overflow-hidden bg-mango">
+      <section className="overflow-hidden bg-band">
         <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8 lg:pb-28 lg:pt-16">
           <div className="relative z-10 max-w-xl">
             <h1 className="font-display text-6xl font-extrabold leading-[0.95] tracking-tight text-balance sm:text-7xl">
@@ -119,7 +119,7 @@ function SampleOrder() {
   return (
     <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-4 sm:px-8 lg:grid-cols-2">
       <div>
-        <p className="w-fit rounded-2xl rounded-bl-sm bg-mango px-5 py-3 font-display text-2xl font-bold sm:text-3xl">
+        <p className="w-fit rounded-2xl rounded-bl-sm bg-mango text-coal px-5 py-3 font-display text-2xl font-bold sm:text-3xl">
           Something spicy under ₹300. No peanuts, I&apos;m vegetarian.
         </p>
         <p className="mt-6 max-w-md text-lg">
@@ -128,7 +128,7 @@ function SampleOrder() {
         </p>
       </div>
       <figure className="w-full max-w-md drop-shadow-lg lg:justify-self-end">
-        <div className="torn-edge rounded-t-2xl bg-slip px-7 pt-6">
+        <div className="torn-edge rounded-t-2xl bg-paper px-7 pt-6">
           <figcaption className="border-b-2 border-ink pb-3 font-display text-xl font-bold">
             Sweet Corner 85, Bengaluru
           </figcaption>

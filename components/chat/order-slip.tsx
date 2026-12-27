@@ -45,7 +45,7 @@ function CartSlip({
       <Items items={cart.items} />
       <Row label="Total" value={rupees(cart.total)} isTotal />
       {cart.total > cart.budget && (
-        <p className="pb-3 text-sm font-medium text-chilli">
+        <p className="pb-3 text-sm font-medium text-warning">
           {rupees(cart.total - cart.budget)} over your usual{" "}
           {rupees(cart.budget)}
         </p>
@@ -140,7 +140,7 @@ function Paper({
   return (
     // The shadow goes on the outside, because the torn edge would cut it off.
     <div className={`drop-shadow-lg ${className}`}>
-      <section className="torn-edge relative rounded-t-2xl bg-slip px-6 pt-5">
+      <section className="torn-edge relative rounded-t-2xl bg-paper px-6 pt-5">
         <h2 className="border-b-2 border-ink pb-2 font-display text-lg font-bold">
           {title}
         </h2>
@@ -148,7 +148,7 @@ function Paper({
         {stamp && (
           <p
             key={stamp}
-            className="stamped absolute top-3 right-4 border-2 border-chilli bg-slip px-2.5 py-0.5 font-display text-lg font-bold text-chilli"
+            className="stamped absolute top-3 right-4 border-2 border-warning bg-paper px-2.5 py-0.5 font-display text-lg font-bold text-warning"
           >
             {stamp}
           </p>

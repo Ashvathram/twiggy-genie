@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logOut } from "@/app/actions";
 import { currentUser } from "@/lib/session";
+import { ThemeSwitch } from "./theme-switch";
 
 export async function SiteHeader() {
   const user = await currentUser();
@@ -13,7 +14,7 @@ export async function SiteHeader() {
         <Twig />
         Twiggy Genie
       </Link>
-      <nav className="flex items-center gap-5 font-semibold">
+      <nav className="flex items-center gap-4 font-semibold sm:gap-5">
         {user ? (
           <>
             <Link href="/restaurants" className="hover:underline">
@@ -36,6 +37,7 @@ export async function SiteHeader() {
             Log in
           </Link>
         )}
+        <ThemeSwitch />
       </nav>
     </header>
   );
@@ -44,14 +46,14 @@ export async function SiteHeader() {
 // Our mark is a twig of curry leaves.
 function Twig() {
   return (
-    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="size-7 text-sprig" aria-hidden="true">
       <path
         d="M12 23V5"
-        stroke="var(--color-leaf)"
+        stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"
       />
-      <g fill="var(--color-leaf)">
+      <g fill="currentColor">
         <ellipse cx="12" cy="4" rx="2.3" ry="3.8" />
         <ellipse
           cx="7"

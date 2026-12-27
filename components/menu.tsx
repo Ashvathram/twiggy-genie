@@ -69,7 +69,7 @@ export function Menu({ menu, savedCart }: { menu: MenuData; savedCart: Cart }) {
           {menu.cuisine}. Hours {menu.open_hours}.
         </p>
         {!canOrder && (
-          <p className="mt-4 font-semibold text-chilli">
+          <p className="mt-4 font-semibold text-warning">
             {menu.is_open
               ? `This one is in ${menu.city}, so it can't deliver to you.`
               : "Closed right now, so it can't take orders."}
@@ -174,7 +174,7 @@ function DishRow({
               <button
                 onClick={onAdd}
                 aria-label={`Add ${dish.name}`}
-                className="cursor-pointer rounded-lg border-[1.5px] border-chilli px-4 py-1 font-bold text-chilli hover:bg-chilli hover:text-white"
+                className="cursor-pointer rounded-lg border-[1.5px] border-warning px-4 py-1 font-bold text-warning hover:bg-chilli hover:text-white"
               >
                 Add
               </button>

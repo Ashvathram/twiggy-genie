@@ -31,7 +31,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <SubmitButton pending={pending}>Save changes</SubmitButton>
         <p role="status">
           {state.saved && !pending && (
-            <span className="inline-block -rotate-6 border-2 border-chilli px-3 py-0.5 font-display text-lg font-bold text-chilli">
+            <span className="inline-block -rotate-6 border-2 border-warning px-3 py-0.5 font-display text-lg font-bold text-warning">
               Saved
             </span>
           )}

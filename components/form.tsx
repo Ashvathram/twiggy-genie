@@ -37,7 +37,7 @@ export function Field({
 export function FieldError({ errors }: { errors?: string[] }) {
   if (!errors?.length) return null;
   return (
-    <p role="alert" className="mt-1 text-sm font-medium text-chilli">
+    <p role="alert" className="mt-1 text-sm font-medium text-warning">
       {errors[0]}
     </p>
   );

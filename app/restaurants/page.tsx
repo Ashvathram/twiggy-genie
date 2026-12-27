@@ -72,7 +72,7 @@ function CuisineLink({
     <Link
       href={href}
       aria-current={isChosen ? "page" : undefined}
-      className={`shrink-0 rounded-full px-4 py-1.5 font-semibold ${isChosen ? "bg-ink text-white" : "bg-slip hover:bg-page"}`}
+      className={`shrink-0 rounded-full px-4 py-1.5 font-semibold ${isChosen ? "bg-ink text-slip" : "bg-slip hover:bg-page"}`}
     >
       {name}
     </Link>

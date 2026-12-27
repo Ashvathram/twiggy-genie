@@ -16,7 +16,7 @@ export function DietMark({ diet }: { diet: Diet }) {
         y="1"
         width="14"
         height="14"
-        fill="none"
+        fill="white"
         stroke={colour}
         strokeWidth="1.5"
       />

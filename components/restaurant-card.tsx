@@ -32,6 +32,7 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
       <div
         className={`relative h-36 overflow-hidden ${COLOURS[restaurant.cuisine]}`}
       >
+        <div className="absolute inset-0 bg-shade" />
         <DishPicture
           name={dishes[0].name}
           className="absolute -right-3 top-3 size-40 transition-transform group-hover:rotate-12"

@@ -97,7 +97,7 @@ export function Chat({
   );
   const composer = <Composer isBusy={isBusy} onSend={send} voice={voice} />;
   const trouble = (problem ?? voice.problem) && (
-    <p role="alert" className="mt-4 font-semibold text-chilli">
+    <p role="alert" className="mt-4 font-semibold text-warning">
       {problem ?? voice.problem}
     </p>
   );
@@ -133,7 +133,7 @@ export function Chat({
           <button
             onClick={startOver}
             disabled={isBusy}
-            className="cursor-pointer text-sm font-semibold text-chilli hover:underline disabled:opacity-50"
+            className="cursor-pointer text-sm font-semibold text-warning hover:underline disabled:opacity-50"
           >
             Start a new chat
           </button>
@@ -177,7 +177,7 @@ function Hero({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden bg-mango">
+    <section className="overflow-hidden bg-band">
       <div className="relative mx-auto max-w-6xl px-5 pb-10 pt-6 sm:px-8 lg:pb-16 lg:pt-10">
         <div className="relative z-10 max-w-2xl">
           <h1 className="font-display text-5xl font-extrabold leading-none tracking-tight text-balance sm:text-6xl">
@@ -189,7 +189,7 @@ function Hero({
               <li key={starter}>
                 <button
                   onClick={() => onPick(starter)}
-                  className="cursor-pointer rounded-full bg-page px-4 py-2 text-left font-semibold hover:bg-ink hover:text-white"
+                  className="cursor-pointer rounded-full bg-page px-4 py-2 text-left font-semibold hover:bg-ink hover:text-slip"
                 >
                   {starter}
                 </button>
@@ -259,7 +259,7 @@ function Line({ entry }: { entry: Entry }) {
   if (entry.type === "tool") return <ToolNote note={entry} />;
   if (entry.type === "user") {
     return (
-      <p className="ml-auto mt-7 w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-mango px-4 py-2.5 text-lg font-semibold">
+      <p className="ml-auto mt-7 w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-mango text-coal px-4 py-2.5 text-lg font-semibold">
         {entry.text}
       </p>
     );

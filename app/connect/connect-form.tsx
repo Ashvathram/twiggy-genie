@@ -71,7 +71,7 @@ function Copyable({ label, text }: { label: string; text: string }) {
         <span className="text-sm font-medium text-muted">{label}</span>
         <button
           onClick={copy}
-          className="cursor-pointer text-sm font-semibold text-chilli hover:underline"
+          className="cursor-pointer text-sm font-semibold text-warning hover:underline"
         >
           {copied ? "Copied" : "Copy"}
         </button>

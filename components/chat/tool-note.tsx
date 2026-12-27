@@ -8,7 +8,7 @@ export function ToolNote({ note }: { note: Note }) {
   return (
     <details className="mt-2 border-l-2 border-rule pl-3 text-sm text-muted">
       <summary
-        className={`cursor-pointer list-none hover:underline ${note.ok ? "" : "font-medium text-chilli"}`}
+        className={`cursor-pointer list-none hover:underline ${note.ok ? "" : "font-medium text-warning"}`}
       >
         {describe(note)}
       </summary>
