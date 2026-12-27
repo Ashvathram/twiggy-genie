@@ -5,7 +5,7 @@
 import { query } from "./db";
 import { Refusal } from "./errors";
 import { askGemini, type Model, type ModelCall, type Step } from "./gemini";
-import { dishIdeas, mealAt } from "./meals";
+import { dishIdeas, mealAt, type Idea } from "./meals";
 import { getSlip, type SlipState } from "./slip";
 import { TOOLS } from "./tools";
 import {
@@ -30,13 +30,13 @@ const TURNS_REMEMBERED = 12;
 const CART_TOOLS = ["add_to_cart", "update_cart_item", "preview_order"];
 const CUT_OFF = "I got cut off, but here is what I have written down: ";
 
-function instructionsFor(user: User, ideas: string[]) {
+function instructionsFor(user: User, ideas: Idea[]) {
   const allergies = user.allergens.join(", ").replaceAll("_", " ") || "none";
   return `You are Genie. You take food orders for ${user.name} in a chat.
 
 About ${user.name}
 City: ${user.city}. Diet: ${user.diet}. Allergies: ${allergies}. Usual budget: ₹${user.budget} per order.
-Right now it is time for ${mealAt(new Date()).name}. Dishes that suit it and that they can have: ${ideas.join(", ")}.
+Right now it is time for ${mealAt(new Date()).name}. Dishes that suit it and that they can have: ${ideas.map((dish) => `${dish.full_name} from ${dish.restaurant} at ₹${dish.price}`).join(", ")}.
 
 Taking an order
 - When the request gives you anything to go on (a dish, a cuisine, a taste, a price, a meal), act on it: search, choose the best match, add it to the cart and preview it, all before you reply. Don't ask which one they want first.
