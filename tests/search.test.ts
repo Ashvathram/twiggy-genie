@@ -107,7 +107,7 @@ describe("search", () => {
       await newUser({ city: "Mumbai" }),
       dessertsUnder50,
     );
-    expect(none.note).toContain("isn't available at any price");
+    expect(none.note).toContain("isn't available in Mumbai at any price");
 
     const dearer = await searchRestaurants(
       await newUser({ city: "Bengaluru" }),

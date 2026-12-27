@@ -237,19 +237,21 @@ export async function searchRestaurants(user: User, filters: SearchFilters) {
     if (others.length === 0 && filters.max_price) {
       const anyPrice = { ...anyDish, max_price: undefined, limit: 3 };
       others = (await findDishes(user, anyPrice)).restaurants;
-      note = `Nothing they can have costs ₹${filters.max_price} or less. Tell them that first. Everything in other_options costs more, so ask if they want to spend more before you add any of it.`;
+      note = `Nothing they can have costs ₹${filters.max_price} or less. Tell them that. Everything in other_options costs more, so ask if they want to spend more before you add any of it.`;
     }
 
     // Was it only the price? Without this, Genie offered dearer desserts in a
     // city that has none.
-    if (filters.max_price && (filters.query || filters.cuisine)) {
+    const wanted = filters.query ?? filters.cuisine;
+    if (filters.max_price && wanted) {
       const { cheapest } = await findDishes(user, {
         ...filters,
         max_price: undefined,
       });
-      note += cheapest
-        ? ` The cheapest match for what they asked is ${cheapest.name} from ${cheapest.restaurant_name} at ₹${cheapest.price}. Tell them, and let them choose.`
-        : " What they asked for isn't available at any price, so say that and don't offer a dearer one.";
+      const answer = cheapest
+        ? `The cheapest match for "${wanted}" is ${cheapest.name} from ${cheapest.restaurant_name} at ₹${cheapest.price}. Offer it.`
+        : `"${wanted}" isn't available in ${user.city} at any price. Say exactly that first, so they don't think a higher price would help.`;
+      note = `${answer} ${note}`;
     }
   }
 
