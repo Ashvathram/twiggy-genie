@@ -25,7 +25,7 @@ export function LoginForm() {
           type="email"
           required
           autoComplete="email"
-          className="ruled"
+          className="box"
         />
       </Field>
       <Field label="Password" name="password">
@@ -35,7 +35,7 @@ export function LoginForm() {
           type="password"
           required
           autoComplete="current-password"
-          className="ruled"
+          className="box"
         />
       </Field>
       <FieldError errors={state.message ? [state.message] : []} />

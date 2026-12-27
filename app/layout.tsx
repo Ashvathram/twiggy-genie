@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -15,13 +16,20 @@ export const metadata: Metadata = {
 };
 
 // Every page is drawn inside this layout.
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Set by the light and dark switch. Knowing it here means the page never
+  // flashes the wrong colours first.
+  const theme = (await cookies()).get("theme")?.value;
   return (
-    <html lang="en" className={`${figtree.variable} ${bricolage.variable}`}>
+    <html
+      lang="en"
+      data-theme={theme}
+      className={`${figtree.variable} ${bricolage.variable}`}
+    >
       <body className="font-sans antialiased">
         <SiteHeader />
         {children}

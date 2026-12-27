@@ -8,11 +8,11 @@ export function ToolNote({ note }: { note: Note }) {
   return (
     <details className="mt-2 border-l-2 border-rule pl-3 text-sm text-muted">
       <summary
-        className={`cursor-pointer list-none hover:underline ${note.ok ? "" : "font-medium text-stamp"}`}
+        className={`cursor-pointer list-none hover:underline ${note.ok ? "" : "font-medium text-warning"}`}
       >
         {describe(note)}
       </summary>
-      <pre className="mt-2 max-h-72 overflow-auto bg-slip p-3 font-mono text-xs whitespace-pre-wrap text-ink">
+      <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-page p-3 font-mono text-xs whitespace-pre-wrap text-ink">
         {`${note.name}(${pretty(note.input)})\n\n${pretty(note.output)}`}
       </pre>
     </details>
@@ -34,6 +34,10 @@ function describe({ name, input, output, ok }: Note) {
       return `Searched ${describeSearch(sent)}. ${count(got.total_restaurants, "restaurant")} found.`;
     case "get_menu":
       return `Read the menu at ${got.name}.`;
+    case "get_usual_order":
+      return got.dishes.length > 0
+        ? `Looked up your usual. ${got.dishes[0].name}.`
+        : "Looked for your usual. No past orders.";
     case "add_to_cart":
       return `Wrote down ${dishName()}.`;
     case "update_cart_item":

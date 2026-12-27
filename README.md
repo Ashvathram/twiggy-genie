@@ -4,7 +4,7 @@ Order food by chatting, with your diet and allergies respected. Built for India 
 
 **Live link:** https://twiggy-genie-sepia-rho.vercel.app
 
-**Status:** step 6 of 8. You can order by chatting with Genie, or from any AI assistant that supports MCP. The architecture notes come next.
+**Status:** step 7 of 8. You can order by chatting with Genie, or from any AI assistant that supports MCP. The architecture notes come next.
 
 ## Test logins
 
@@ -39,6 +39,11 @@ Then open http://localhost:3000.
 | `lib/genie.ts` | The agent: asks the model, runs the tools it picks, and repeats until it has an answer |
 | `lib/gemini.ts` | Talks to Gemini, with backup models for when one is busy |
 | `components/chat/` | The chat, the notes on each tool Genie used, and the order slip |
+| `lib/usual.ts` | Works out "my usual" from past orders |
+| `lib/meals.ts` | Dish ideas for the time of day in India |
+| `lib/voice.ts` | Hears recordings and speaks replies |
+| `lib/transcript.ts` | Reads the saved chat: its lines, and whether Genie is waiting for a yes |
+| `public/dishes/` | A drawing for each of the 46 dishes |
 | `lib/tools.ts` | The tools an AI assistant can use, with their input and output schemas |
 | `lib/mcp.ts`, `app/mcp/` | The MCP server |
 | `lib/search.ts` | Restaurant search and menus |
@@ -50,11 +55,27 @@ Then open http://localhost:3000.
 | `tests/` | Tests that run against a real Postgres database |
 | `evals/` | Plays the dataset's 40 requests against the live chat and grades them |
 
+## When you say yes
+
+A plain "yes" to a preview is handled by code, not by the AI. The code already holds the confirmation id of the order it showed you, so it places that one. This means the last step still works when the AI is busy or out of free requests, and it can't be misread. "Yes, but make it two" isn't a plain yes, so that goes to the AI.
+
+The **Check the order** button on the slip works the same way. So does a reply that breaks off after the AI has filled the cart: code shows what is in it and asks for the yes.
+
+## Extras
+
+- **Your usual.** Say "my usual" and Genie looks up the dish you order most, in the amount you usually have. It goes through the same checks as any other dish, so an old favourite is refused if you've become allergic to it.
+- **Time of day.** The opening line and ideas change from breakfast to late night, India time. They only name dishes that you can have and that an open restaurant in your city sells.
+- **Voice.** Tap **Speak** and talk. Google's speech models write down what you said and read the reply aloud. We send them the 46 dish names, which browsers get wrong. The browser's own version shows the words as you talk, and takes over if Google's models are busy or you're on an Android phone. Speak works in Chrome, Edge and Safari. Recordings aren't saved by us, but Google may use what's sent on its free plan to improve its products.
+- **Menus to tap.** You can browse the restaurants that are open near you, add dishes, and place the order from the slip, all without the AI. Dishes you can't have are greyed out with the reason.
+- **Light and dark.** The app follows your device, and the switch in the header overrides that. The choice is kept in a cookie, so the server sends the right colours the first time.
+- **Hinglish.** Write "kuch teekha dikhao 300 ke andar" and Genie answers the same way.
+- **Live tracking.** The order slip updates by itself as the order moves along.
+
 ## Order from an AI assistant (MCP)
 
 The server is at `https://twiggy-genie-sepia-rho.vercel.app/mcp` (Streamable HTTP). Log in, open **Connect**, and create a token. The page then shows what to paste into Claude Code or Cursor.
 
-Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+Tools: `search_restaurants`, `get_menu`, `get_usual_order`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
 
 ### Getting a test token
 

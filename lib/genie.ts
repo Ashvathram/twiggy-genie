@@ -5,8 +5,15 @@
 import { query } from "./db";
 import { Refusal } from "./errors";
 import { askGemini, type Model, type ModelCall, type Step } from "./gemini";
+import { dishIdeas, mealAt } from "./meals";
 import { getSlip, type SlipState } from "./slip";
 import { TOOLS } from "./tools";
+import {
+  CHECK_OUT,
+  isPlainYes,
+  toEntries,
+  waitingConfirmation,
+} from "./transcript";
 import type { User } from "./users";
 
 // Sent to the chat screen while Genie works.
@@ -20,17 +27,21 @@ export type GenieEvent =
 // Enough for a search, a cart, a preview and a few second tries.
 const MAX_ROUNDS = 10;
 const TURNS_REMEMBERED = 12;
+const CART_TOOLS = ["add_to_cart", "update_cart_item", "preview_order"];
+const CUT_OFF = "I got cut off, but here is what I have written down: ";
 
-function instructionsFor(user: User) {
+function instructionsFor(user: User, ideas: string[]) {
   const allergies = user.allergens.join(", ").replaceAll("_", " ") || "none";
   return `You are Genie. You take food orders for ${user.name} in a chat.
 
 About ${user.name}
 City: ${user.city}. Diet: ${user.diet}. Allergies: ${allergies}. Usual budget: ₹${user.budget} per order.
+Right now it is time for ${mealAt(new Date()).name}. Dishes that suit it and that they can have: ${ideas.join(", ")}.
 
 Taking an order
 - When the request gives you anything to go on (a dish, a cuisine, a taste, a price, a meal), act on it: search, choose the best match, add it to the cart and preview it, all before you reply. Don't ask which one they want first.
-- When it gives you nothing to go on, such as "something nice" or "make it two" with an empty cart, ask one short question and stop.
+- When it gives you nothing to go on, such as "something nice" or "make it two" with an empty cart, ask one short question and stop. You can mention one or two dishes that suit the time of day.
+- When they ask for their usual, or the same again, call get_usual_order. Add the first dish without a problem, in its usual quantity, and preview it.
 - A price limit is for the whole order unless they say "each". Without one, stay within their usual budget. If you can't, say so.
 - "For two" means two portions. Keep the number they asked for, even when you suggest a different dish.
 - If they name a restaurant or dish we don't have, say so using the name they gave, then suggest one specific dish we do have, with its price.
@@ -82,13 +93,28 @@ export async function answerMessage(
     { type: "user_input", content: [{ type: "text", text: message }] },
   ];
   const calls: ModelCall[] = [];
+  let hasOrdered = false;
+  let hasCart = false;
 
   try {
+    const answered =
+      message === CHECK_OUT
+        ? await previewWithoutAi(user, "", earlier, send)
+        : await placeAfterYes(user, message, earlier, send);
+    if (answered) {
+      await saveChat(user.id, [...steps, ...answered]);
+      return send({ type: "done", calls });
+    }
+
+    const instructions = instructionsFor(
+      user,
+      (await dishIdeas(user)).slice(0, 3),
+    );
     for (let round = 1; ; round++) {
       if (round > MAX_ROUNDS) throw new Error("Genie used too many rounds.");
 
       const reply = await askModel({
-        instructions: instructionsFor(user),
+        instructions,
         steps,
         onText: (text) => send({ type: "text", text }),
       });
@@ -97,21 +123,12 @@ export async function answerMessage(
       const results: Step[] = [];
       for (const step of reply.steps) {
         if (step.type !== "function_call") continue;
-        const { ok, output } = await runTool(user, step, earlier);
-        send({
-          type: "tool",
-          name: step.name,
-          input: step.arguments,
-          output,
-          ok,
-        });
-        results.push({
-          type: "function_result",
-          call_id: step.id,
-          name: step.name,
-          result: [{ type: "text", text: output }],
-          is_error: !ok,
-        });
+        const { result, ok, output } = await runTool(user, step, earlier, send);
+        if (ok && step.name === "place_order" && output.includes("PLACED")) {
+          hasOrdered = true;
+        }
+        if (ok && CART_TOOLS.includes(step.name)) hasCart = true;
+        results.push(result);
       }
       steps.push(...reply.steps, ...results);
       if (results.length > 0) send({ type: "slip", slip: await getSlip(user) });
@@ -119,18 +136,117 @@ export async function answerMessage(
     }
   } catch (error) {
     console.error(error);
-    send({
-      type: "error",
-      message:
-        "Genie couldn't finish that. Your cart is safe, so try again in a minute.",
-    });
+    // The AI wrote something down and then dropped out. Show what there is, so
+    // that the user can still order it.
+    const shown =
+      hasCart && !hasOrdered
+        ? await previewWithoutAi(user, CUT_OFF, earlier, send)
+        : null;
+    if (shown) steps.push(...shown);
+    else
+      send({
+        type: "error",
+        // Never say "try again" after an order went through. They'd order twice.
+        message: hasOrdered
+          ? "Your order is placed, but Genie got cut off before saying so. The slip shows how it's going."
+          : "Genie couldn't finish that. Your cart is safe, so try again in a minute.",
+      });
   }
   // Save even after an error, because a tool may already have changed the cart.
   await saveChat(user.id, steps);
   send({ type: "done", calls });
 }
 
+// Shows the cart and asks for a yes, without the AI. Returns null if there is
+// nothing to show, or something in the cart can't be ordered any more.
+async function previewWithoutAi(
+  user: User,
+  opening: string,
+  earlier: Step[],
+  send: (event: GenieEvent) => void,
+): Promise<Step[] | null> {
+  const call = {
+    type: "function_call" as const,
+    id: `preview_${Date.now()}`,
+    name: "preview_order",
+    arguments: {},
+  };
+  const { result, ok, output } = await runTool(user, call, earlier, send);
+  if (!ok) return null;
+
+  const { items, restaurant, total, eta_minutes } = JSON.parse(output);
+  const dishes = items
+    .map((item: { quantity: number; name: string }) =>
+      item.quantity > 1 ? `${item.quantity} × ${item.name}` : item.name,
+    )
+    .join(", ");
+  const text = `${opening}${dishes} from ${restaurant.name}. That's ₹${total}, in about ${eta_minutes} minutes. Shall I place it?`;
+  send({ type: "slip", slip: await getSlip(user) });
+  send({ type: "text", text });
+  return [
+    call,
+    result,
+    { type: "model_output", content: [{ type: "text", text }] },
+  ];
+}
+
+// A plain yes to a preview doesn't need the AI. The code already knows which
+// order was shown, so it places that one. This works even when Gemini is down,
+// and nothing can be misread on the way. Returns null if the AI should answer.
+async function placeAfterYes(
+  user: User,
+  message: string,
+  earlier: Step[],
+  send: (event: GenieEvent) => void,
+): Promise<Step[] | null> {
+  const confirmationId = waitingConfirmation(toEntries(earlier));
+  if (!confirmationId || !isPlainYes(message)) return null;
+
+  const call = {
+    type: "function_call" as const,
+    id: `yes_${confirmationId}`,
+    name: "place_order",
+    arguments: { confirmation_id: confirmationId },
+  };
+  const { result, ok, output } = await runTool(user, call, earlier, send);
+  // The preview ran out or the cart changed. The AI can explain and redo it.
+  if (!ok) return null;
+
+  const { status, total, eta_minutes } = JSON.parse(output);
+  const text =
+    status === "PLACED"
+      ? `Your order is placed. It should arrive in about ${eta_minutes} minutes.`
+      : `₹${total} is a big order, so I'm checking once more before I send it. Shall I place it?`;
+  send({ type: "slip", slip: await getSlip(user) });
+  send({ type: "text", text });
+  return [
+    call,
+    result,
+    { type: "model_output", content: [{ type: "text", text }] },
+  ];
+}
+
+// Runs a tool, shows it on the screen, and packs the result for the model.
 async function runTool(
+  user: User,
+  call: { id: string; name: string; arguments: Record<string, unknown> },
+  earlier: Step[],
+  send: (event: GenieEvent) => void,
+) {
+  const { ok, output } = await tryTool(user, call, earlier);
+  const { name, arguments: input } = call;
+  send({ type: "tool", name, input, output, ok });
+  const result: Step = {
+    type: "function_result",
+    call_id: call.id,
+    name,
+    result: [{ type: "text", text: output }],
+    is_error: !ok,
+  };
+  return { result, ok, output };
+}
+
+async function tryTool(
   user: User,
   call: { name: string; arguments: Record<string, unknown> },
   earlier: Step[],

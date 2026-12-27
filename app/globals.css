@@ -1,49 +1,103 @@
 @import "tailwindcss";
 
-/* Twiggy Genie is drawn like a restaurant's bill book: white slips with ruled
-   lines and a torn edge, on the green of a carbon copy.
-   Tailwind turns each colour into classes, such as bg-leaf and text-leaf. */
+/* Mango, chilli and curry leaf. White cards sit on a coloured band, and the
+   order slip keeps the torn edge of a restaurant's bill book.
+   Tailwind turns each colour into classes, such as bg-page and text-ink.
+   light-dark() holds the colour for light mode, then the one for dark mode. */
 @theme inline {
-  --color-carbon: #dbe8dc;
-  --color-slip: #fcfdfb;
-  --color-ink: #18261d;
-  --color-muted: #536359;
-  --color-rule: #b4c8b8;
-  --color-leaf: #17603b;
-  --color-stamp: #b42a1d;
+  --color-band: light-dark(#ffb525, #452608);
+  --color-page: light-dark(#fff6e4, #19110c);
+  --color-slip: light-dark(#ffffff, #281b13);
+  --color-paper: light-dark(#ffffff, #382719);
+  --color-ink: light-dark(#2b1810, #fcefdc);
+  --color-muted: light-dark(#75604f, #c0a892);
+  --color-rule: light-dark(#ecdcc5, #4a3626);
+  --color-warning: light-dark(#cf3517, #ff8f6b);
+  --color-sprig: light-dark(#1b7f3b, #6cc479);
+  --color-shade: light-dark(#0000, #19110c80);
+
+  /* These have their own text colour on top, so they stay the same. */
+  --color-mango: #ffb525;
+  --color-coal: #2b1810;
+  --color-chilli: #cf3517;
+  --color-leaf: #1b7f3b;
+
+  --shadow-card: 0 1px 2px #5b2c0a1f, 0 8px 24px -10px #5b2c0a33;
   --font-sans: var(--font-figtree);
   --font-display: var(--font-bricolage);
 }
 
+/* Follows the device until someone presses the switch in the header. */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Every page starts with a coloured band behind its first card. */
 body {
-  background: var(--color-carbon);
+  background: linear-gradient(var(--color-band) 0 0) top / 100% 20rem no-repeat
+    var(--color-page);
   color: var(--color-ink);
 }
 
 /* Gives the bottom a row of small teeth, like paper torn off a pad.
    The first layer keeps the sheet, the second keeps the teeth under it. */
 @utility torn-edge {
-  padding-bottom: 2.5rem;
+  padding-bottom: 2rem;
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
     conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / 12px 7px
       repeat-x;
 }
 
-/* A text box that looks like a ruled line to write on. */
-@utility ruled {
+@utility button {
+  cursor: pointer;
+  border-radius: 0.75rem;
+  background: var(--color-chilli);
+  padding: 0.7rem 1.4rem;
+  font-weight: 700;
+  color: white;
+  text-align: center;
+
+  &:hover {
+    background: var(--color-ink);
+    color: var(--color-slip);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+/* A text box in a form. */
+@utility box {
   width: 100%;
-  border: 0;
-  border-bottom: 1px solid var(--color-rule);
-  background: transparent;
-  padding-block: 0.375rem;
-  border-radius: 0;
+  margin-top: 0.25rem;
+  border: 1.5px solid var(--color-rule);
+  border-radius: 0.75rem;
+  background: var(--color-slip);
+  padding: 0.65rem 0.85rem;
 
   &:focus {
     outline: none;
-    border-bottom-color: var(--color-leaf);
-    box-shadow: 0 1px 0 var(--color-leaf);
+    border-color: var(--color-ink);
   }
+}
+
+/* A row that scrolls sideways on a phone, without showing a scrollbar. */
+@utility side-scroll {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 /* A new line on the slip appears from left to right, like handwriting. */

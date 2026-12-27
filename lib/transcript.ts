@@ -36,15 +36,39 @@ export function toEntries(steps: Step[]): Entry[] {
   return entries;
 }
 
-// True when Genie has just shown a preview, so the slip can offer a yes button.
-export function isWaitingForYes(entries: Entry[]) {
+// The confirmation id of the order Genie has just shown, if it is waiting for
+// a yes. Any later message, or a change to the cart, means it isn't.
+export function waitingConfirmation(entries: Entry[]): string | null {
   const latest = entries.slice(
     entries.findLastIndex((entry) => entry.type === "user"),
   );
   const last = latest.findLast((entry) => entry.type === "tool" && entry.ok);
-  if (last?.type !== "tool") return false;
-  return (
+  if (last?.type !== "tool") return null;
+  const isWaiting =
     last.name === "preview_order" ||
-    (last.name === "place_order" && last.output.includes("NEEDS_SECOND_YES"))
+    (last.name === "place_order" && last.output.includes("NEEDS_SECOND_YES"));
+  return isWaiting ? JSON.parse(last.output).confirmation_id : null;
+}
+
+// Lets the slip offer a yes button.
+export const isWaitingForYes = (entries: Entry[]) =>
+  waitingConfirmation(entries) !== null;
+
+// What the slip's button sends. Code answers this one, without the AI.
+export const CHECK_OUT = "That's everything. Show me the order.";
+
+const YES =
+  "yes yeah yea yep yup ya ok okay sure confirm confirmed haan हाँ हां".split(
+    " ",
+  );
+const FILLER = "please place the order it go ahead do that ji जी".split(" ");
+
+// True for "Yes, place the order" or "ok sure", and nothing more complicated.
+// "Yes but make it two" has other words in it, so the AI reads that one.
+export function isPlainYes(message: string) {
+  const words = message.toLowerCase().match(/[\p{L}\p{M}\p{N}?]+/gu) ?? [];
+  return (
+    words.some((word) => YES.includes(word)) &&
+    words.every((word) => YES.includes(word) || FILLER.includes(word))
   );
 }

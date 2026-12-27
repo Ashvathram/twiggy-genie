@@ -23,7 +23,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           name="name"
           defaultValue={profile.name}
           autoComplete="name"
-          className="ruled"
+          className="box"
         />
       </Field>
       <ProfileFields profile={profile} errors={errors} />
@@ -31,7 +31,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <SubmitButton pending={pending}>Save changes</SubmitButton>
         <p role="status">
           {state.saved && !pending && (
-            <span className="inline-block -rotate-6 border-2 border-stamp px-3 py-0.5 font-display text-lg font-bold text-stamp">
+            <span className="inline-block -rotate-6 border-2 border-warning px-3 py-0.5 font-display text-lg font-bold text-warning">
               Saved
             </span>
           )}
