@@ -30,7 +30,7 @@ export default async function HomePage() {
         ...(favourite ? [`My usual ${favourite.name}`] : []),
         "Something spicy under ₹300 that arrives in 30 minutes",
       ]}
-      ideas={ideas}
+      ideas={ideas.map((dish) => dish.name)}
       savedEntries={toEntries(steps)}
       savedSlip={slip}
     >

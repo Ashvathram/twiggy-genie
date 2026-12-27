@@ -4,6 +4,12 @@ import { query } from "./db";
 import { findProblem, type DishFacts } from "./rules";
 import type { User } from "./users";
 
+export type Idea = DishFacts & {
+  full_name: string;
+  price: number;
+  restaurant: string;
+};
+
 type Meal = {
   startsAt: number;
   name: string;
@@ -110,21 +116,24 @@ export function mealAt(now: Date): Meal {
   return MEALS.findLast((meal) => meal.startsAt <= hour) ?? MEALS.at(-1)!;
 }
 
-// Names of dishes that suit the time of day. Only ones this user can have,
-// from a restaurant in their city that is open.
+// Dishes that suit the time of day. Only ones this user can have, from a
+// restaurant in their city that is open. Each comes with a real price, because
+// a model that only gets a name may make up the rest.
 export async function dishIdeas(user: User, now = new Date()) {
   const meal = mealAt(now);
-  const rows = await query<DishFacts>(
+  const rows = await query<Idea>(
     // Dishes are named like "Masala Dosa (Large)", so drop the size.
-    `select distinct split_part(d.name, ' (', 1) as name,
-            d.veg_type, d.jain_friendly, d.allergens
+    `select split_part(d.name, ' (', 1) as name, d.name as full_name, d.price,
+            r.name as restaurant, d.veg_type, d.jain_friendly, d.allergens
      from dishes d join restaurants r on r.id = d.restaurant_id
      where r.city = $1 and r.is_open
-       and split_part(d.name, ' (', 1) = any ($2::text[])`,
+       and split_part(d.name, ' (', 1) = any ($2::text[])
+     order by d.price, d.id`,
     [user.city, meal.dishes],
   );
-  const allowed = rows
-    .filter((dish) => findProblem(dish, user) === null)
-    .map((dish) => dish.name);
-  return meal.dishes.filter((name) => allowed.includes(name));
+  const allowed = rows.filter((dish) => findProblem(dish, user) === null);
+  // The cheapest of each, in the order of the list above.
+  return meal.dishes.flatMap(
+    (name) => allowed.find((dish) => dish.name === name) ?? [],
+  );
 }

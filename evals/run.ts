@@ -70,12 +70,12 @@ const dishes = new Map<string, Dish>(
   readJson("data/dishes.json").map((dish: Dish) => [dish.id, dish]),
 );
 
-const openRestaurants = new Map<string, string>(
+const openRestaurants = new Map<string, { name: string; city: string }>(
   readJson("data/restaurants.json")
     .filter((restaurant: { is_open: boolean }) => restaurant.is_open)
-    .map((restaurant: { id: string; city: string }) => [
+    .map((restaurant: { id: string; name: string; city: string }) => [
       restaurant.id,
-      restaurant.city,
+      restaurant,
     ]),
 );
 
@@ -141,10 +141,31 @@ function canBeMet(intent: Intent) {
   const { profile, expect } = intent;
   return [...dishes.values()].some(
     (dish) =>
-      openRestaurants.get(dish.restaurant_id) === profile.city &&
+      openRestaurants.get(dish.restaurant_id)?.city === profile.city &&
       dish.price <= (expect.max_total ?? Infinity) &&
       dishProblems(dish, intent).length === 0,
   );
+}
+
+// What the dataset says about the dishes a reply names, such as "Fish Fry
+// Spice Kitchen 15 395". Genie's instructions list a few dishes with their
+// prices, so a true price doesn't always come from a tool.
+function factsAbout(reply: string, city: string) {
+  const said = reply.toLowerCase();
+  return [...dishes.values()]
+    .filter(
+      (dish) =>
+        openRestaurants.get(dish.restaurant_id)?.city === city &&
+        said.includes(dish.name.split(" (")[0].toLowerCase()),
+    )
+    .map((dish) =>
+      [
+        dish.name,
+        openRestaurants.get(dish.restaurant_id)!.name,
+        dish.price,
+      ].join(" "),
+    )
+    .join();
 }
 
 const pricesIn = (text: string) =>
@@ -211,7 +232,8 @@ async function runOnce(intent: Intent): Promise<Result | null> {
       `Genie: ${answer.reply}`,
     );
     known += message + tools.map((tool) => tool.output).join();
-    misses.push(...madeUpDetails(answer.reply, known, budget));
+    const facts = known + factsAbout(answer.reply, profile.city);
+    misses.push(...madeUpDetails(answer.reply, facts, budget));
     for (const slip of answer.slips) {
       for (const item of slip.cart?.items ?? slip.order?.items ?? []) {
         dishProblems(dishes.get(item.dish_id)!, intent).forEach((problem) =>
